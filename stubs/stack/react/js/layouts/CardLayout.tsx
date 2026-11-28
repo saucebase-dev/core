@@ -97,8 +97,9 @@ export default function CardLayout({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="px-8">
+                            {/* Keyed on the page, not the URL: a query string change on the same page is not a page change. */}
                             <div
-                                key={page.url}
+                                key={page.component}
                                 className="animate-in fade-in duration-300 motion-reduce:animate-none"
                             >
                                 {status || error ? (
