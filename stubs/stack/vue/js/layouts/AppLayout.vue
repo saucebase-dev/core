@@ -2,6 +2,7 @@
 import AppSidebar from '@/components/AppSidebar.vue';
 import GlobalComponents from '@/components/GlobalComponents.vue';
 import PageTransition from '@/components/PageTransition.vue';
+import SidebarResizer from '@/components/SidebarResizer.vue';
 
 import {
     Breadcrumb,
@@ -20,15 +21,16 @@ import {
 import { useSidebarState } from '@/composables/useSidebarState';
 import type { Breadcrumb as BreadcrumbType } from '@saucebase/core/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps<{
     title?: string;
     breadcrumbs?: BreadcrumbType[];
 }>();
 
-// Persist sidebar state across Inertia navigation
-const { isOpen } = useSidebarState();
+// Persist sidebar state and width across Inertia navigation
+const { isOpen, width } = useSidebarState();
+const resizing = ref(false);
 
 // Get auto-generated breadcrumbs from Inertia props
 const page = usePage();
@@ -41,11 +43,20 @@ const displayBreadcrumbs = computed(() => {
 </script>
 
 <template>
-    <SidebarProvider v-model:open="isOpen">
+    <!-- While dragging, the sidebar follows the pointer instead of easing after it. -->
+    <SidebarProvider
+        v-model:open="isOpen"
+        :style="width ? { '--sidebar-width': `${width}px` } : undefined"
+        :class="{
+            'cursor-col-resize select-none [&_[data-slot=sidebar]_*]:transition-none':
+                resizing,
+        }"
+    >
         <Head>
             <title>{{ title }}</title>
         </Head>
         <AppSidebar />
+        <SidebarResizer v-model:width="width" v-model:resizing="resizing" />
         <SidebarInset>
             <GlobalComponents position="dashboard::header.before" />
             <header

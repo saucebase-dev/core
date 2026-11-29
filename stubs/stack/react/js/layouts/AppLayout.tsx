@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { GlobalComponents } from '@/components/GlobalComponents';
+import { SidebarResizer } from '@/components/SidebarResizer';
 import {
     SidebarInset,
     SidebarProvider,
@@ -17,7 +18,7 @@ import { useSidebarState } from '@/hooks/useSidebarState';
 import type { Breadcrumb as BreadcrumbType } from '@saucebase/core/types';
 import { Head, usePage } from '@inertiajs/react';
 import { useT } from '@saucebase/react/i18n';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import AppSidebar from './AppSidebar';
 
 interface AppLayoutProps {
@@ -32,7 +33,8 @@ export default function AppLayout({
     children,
 }: AppLayoutProps) {
     const t = useT();
-    const { isOpen, setIsOpen } = useSidebarState();
+    const { isOpen, setIsOpen, width, setWidth } = useSidebarState();
+    const [resizing, setResizing] = useState(false);
     const page = usePage();
 
     const displayBreadcrumbs = breadcrumbs?.length
@@ -40,9 +42,29 @@ export default function AppLayout({
         : ((page.props.breadcrumbs as BreadcrumbType[]) ?? []);
 
     return (
-        <SidebarProvider open={isOpen} onOpenChange={setIsOpen}>
+        // While dragging, the sidebar follows the pointer instead of easing after it.
+        <SidebarProvider
+            open={isOpen}
+            onOpenChange={setIsOpen}
+            style={
+                width
+                    ? ({ '--sidebar-width': `${width}px` } as CSSProperties)
+                    : undefined
+            }
+            className={
+                resizing
+                    ? 'cursor-col-resize select-none [&_[data-slot=sidebar]_*]:transition-none'
+                    : undefined
+            }
+        >
             <Head title={title} />
             <AppSidebar />
+            <SidebarResizer
+                width={width}
+                onWidthChange={setWidth}
+                resizing={resizing}
+                onResizingChange={setResizing}
+            />
             <SidebarInset>
                 <GlobalComponents position="dashboard::header.before" />
                 <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14">

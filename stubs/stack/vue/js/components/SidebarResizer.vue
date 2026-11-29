@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import {
+    clampSidebarWidth as clamp,
+    SIDEBAR_MAX_WIDTH as MAX,
+    SIDEBAR_MIN_WIDTH as MIN,
+} from '@/composables/useSidebarState';
+import { ref } from 'vue';
+
+/**
+ * The sidebar's edge: drag it, or use the arrow keys, to resize the sidebar; a double
+ * click resets it. Rendered right after the sidebar inside SidebarProvider, so it sits on
+ * `--sidebar-width` and hides with the collapsed sidebar (the sidebar is its `peer`).
+ * Left-side sidebars only: the width is the pointer's distance from the window's left edge.
+ */
+const width = defineModel<number | null>('width', { required: true });
+const resizing = defineModel<boolean>('resizing', { default: false });
+
+const STEP = 16;
+
+const handle = ref<HTMLElement>();
+function start(event: PointerEvent): void {
+    // The primary button only: a right-click's context menu can swallow pointerup.
+    if (event.button !== 0) {
+        return;
+    }
+
+    handle.value?.setPointerCapture(event.pointerId);
+    resizing.value = true;
+}
+
+function move(event: PointerEvent): void {
+    if (resizing.value) {
+        width.value = clamp(event.clientX);
+    }
+}
+
+function nudge(by: number): void {
+    // The handle straddles the edge: its middle is the current width.
+    const rect = handle.value!.getBoundingClientRect();
+    width.value = clamp(rect.left + rect.width / 2 + by);
+}
+</script>
+
+<template>
+    <div
+        ref="handle"
+        role="separator"
+        aria-orientation="vertical"
+        :aria-label="$t('Resize sidebar')"
+        :aria-valuenow="width ?? undefined"
+        :aria-valuemin="MIN"
+        :aria-valuemax="MAX"
+        tabindex="0"
+        data-testid="sidebar-resize"
+        class="after:bg-sidebar-border fixed inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block peer-data-[state=collapsed]:hidden"
+        @pointerdown="start"
+        @pointermove="move"
+        @pointerup="resizing = false"
+        @pointercancel="resizing = false"
+        @lostpointercapture="resizing = false"
+        @dblclick="width = null"
+        @keydown.left.prevent="nudge(-STEP)"
+        @keydown.right.prevent="nudge(STEP)"
+    />
+</template>
