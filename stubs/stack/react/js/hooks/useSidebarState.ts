@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 const SIDEBAR_STATE_KEY = 'sidebar:state';
 const SIDEBAR_WIDTH_KEY = 'sidebar:width';
@@ -11,23 +11,61 @@ export const SIDEBAR_MAX_WIDTH = 448;
 export const clampSidebarWidth = (px: number) =>
     Math.round(Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, px)));
 
+// Storage as an external store. Hydration renders the server snapshot (no storage there),
+// so it matches the server's markup; React then re-renders with the saved value. A layout
+// mounted later by a visit reads storage at once.
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+    listeners.add(listener);
+    window.addEventListener('storage', listener);
+
+    return () => {
+        listeners.delete(listener);
+        window.removeEventListener('storage', listener);
+    };
+}
+
+function readRaw(key: string): string | null {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
 function useStored<T>(key: string, fallback: T) {
-    const [value, setValue] = useState<T>(() => {
+    const raw = useSyncExternalStore(
+        subscribe,
+        () => readRaw(key),
+        () => null,
+    );
+
+    const value = useMemo<T>(() => {
         try {
-            const stored = localStorage.getItem(key);
-            return stored !== null ? JSON.parse(stored) : fallback;
+            return raw !== null ? (JSON.parse(raw) as T) : fallback;
         } catch {
             return fallback;
         }
-    });
+    }, [raw, fallback]);
 
-    useEffect(() => {
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-        } catch {
-            // ignore storage errors
-        }
-    }, [key, value]);
+    const setValue = useCallback(
+        (next: T | ((current: T) => T)) => {
+            const resolved =
+                typeof next === 'function'
+                    ? (next as (current: T) => T)(value)
+                    : next;
+
+            try {
+                localStorage.setItem(key, JSON.stringify(resolved));
+            } catch {
+                // ignore storage errors
+            }
+
+            listeners.forEach((listener) => listener());
+        },
+        [key, value],
+    );
 
     return [value, setValue] as const;
 }

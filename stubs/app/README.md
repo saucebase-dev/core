@@ -6,7 +6,7 @@ Built with [Saucebase](https://github.com/saucebase-dev/saucebase), on Laravel a
 
 | Installed with | Open the app |
 | --- | --- |
-| Herd or Lerd | Already served at `https://<folder>.test`. Run `npm run dev` for live reload. |
+| Herd or Lerd | Herd serves `https://<folder>.test`. Lerd serves `http://<folder>.test`; `lerd secure <folder>` adds HTTPS. Run `npm run dev` for live reload. |
 | Native | `composer dev` (app, queue, logs and Vite), then open the URL it prints. |
 | Docker | `docker compose up -d`, then open `APP_URL` from `.env`. Logs: `docker compose logs -f`. Stop: `docker compose down`. |
 

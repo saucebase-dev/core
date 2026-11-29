@@ -14,6 +14,11 @@ import { ref } from 'vue';
  * Left-side sidebars only: the width is the pointer's distance from the sidebar's left edge
  * (the window's, or the positioned panel the handle sits in).
  */
+defineProps<{
+    /** On a panel inside the page (positioned, `relative`) rather than fixed to the window. */
+    contained?: boolean;
+}>();
+
 const width = defineModel<number | null>('width', { required: true });
 const resizing = defineModel<boolean>('resizing', { default: false });
 
@@ -48,6 +53,7 @@ function nudge(by: number): void {
 </script>
 
 <template>
+    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- A focusable separator with a value is the WAI-ARIA window splitter: interactive by spec. -->
     <div
         ref="handle"
         role="separator"
@@ -57,8 +63,9 @@ function nudge(by: number): void {
         :aria-valuemin="MIN"
         :aria-valuemax="MAX"
         tabindex="0"
+        :class="contained ? 'absolute' : 'fixed'"
         data-testid="sidebar-resize"
-        class="after:bg-sidebar-border fixed inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block peer-data-[state=collapsed]:hidden"
+        class="after:bg-sidebar-border inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block peer-data-[state=collapsed]:hidden"
         @pointerdown="start"
         @pointermove="move"
         @pointerup="resizing = false"

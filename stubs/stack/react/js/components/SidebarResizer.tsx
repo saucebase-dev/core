@@ -11,6 +11,8 @@ const STEP = 16;
 
 interface SidebarResizerProps {
     width: number | null;
+    /** On a panel inside the page (positioned, `relative`) rather than fixed to the window. */
+    contained?: boolean;
     onWidthChange: (width: number | null) => void;
     resizing: boolean;
     onResizingChange: (resizing: boolean) => void;
@@ -28,6 +30,7 @@ export function SidebarResizer({
     onWidthChange,
     resizing,
     onResizingChange,
+    contained = false,
 }: SidebarResizerProps) {
     const t = useT();
     const handle = useRef<HTMLDivElement>(null);
@@ -43,6 +46,8 @@ export function SidebarResizer({
         onWidthChange(clamp(rect.left + rect.width / 2 - origin() + by));
     };
 
+    // A focusable separator with a value is the WAI-ARIA window splitter: interactive by spec.
+    /* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */
     return (
         <div
             ref={handle}
@@ -54,7 +59,7 @@ export function SidebarResizer({
             aria-valuemax={MAX}
             tabIndex={0}
             data-testid="sidebar-resize"
-            className="after:bg-sidebar-border fixed inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block peer-data-[state=collapsed]:hidden"
+            className={`${contained ? 'absolute' : 'fixed'} after:bg-sidebar-border inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block peer-data-[state=collapsed]:hidden`}
             onPointerDown={(event) => {
                 // The primary button only: a right-click's context menu can swallow pointerup.
                 if (event.button !== 0) {
@@ -81,4 +86,5 @@ export function SidebarResizer({
             }}
         />
     );
+    /* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */
 }
