@@ -20,7 +20,8 @@ interface SidebarResizerProps {
  * The sidebar's edge: drag it, or use the arrow keys, to resize the sidebar; a double
  * click resets it. Rendered right after the sidebar inside SidebarProvider, so it sits on
  * `--sidebar-width` and hides with the collapsed sidebar (the sidebar is its `peer`).
- * Left-side sidebars only: the width is the pointer's distance from the window's left edge.
+ * Left-side sidebars only: the width is the pointer's distance from the sidebar's left edge
+ * (the window's, or the positioned panel the handle sits in).
  */
 export function SidebarResizer({
     width,
@@ -31,10 +32,15 @@ export function SidebarResizer({
     const t = useT();
     const handle = useRef<HTMLDivElement>(null);
 
+    // The sidebar's left edge: the window's for the app sidebar (the handle is fixed, so it
+    // has no offsetParent), a panel's own when the handle sits in it (positioned, `relative`).
+    const origin = () =>
+        handle.current?.offsetParent?.getBoundingClientRect().left ?? 0;
+
     const nudge = (by: number) => {
         // The handle straddles the edge: its middle is the current width.
         const rect = handle.current!.getBoundingClientRect();
-        onWidthChange(clamp(rect.left + rect.width / 2 + by));
+        onWidthChange(clamp(rect.left + rect.width / 2 - origin() + by));
     };
 
     return (
@@ -60,7 +66,7 @@ export function SidebarResizer({
             }}
             onPointerMove={(event) => {
                 if (resizing) {
-                    onWidthChange(clamp(event.clientX));
+                    onWidthChange(clamp(event.clientX - origin()));
                 }
             }}
             onPointerUp={() => onResizingChange(false)}

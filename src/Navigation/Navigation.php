@@ -223,7 +223,8 @@ class Navigation extends SpatieNavigation
 
         $menuItem = [
             'title' => $item['title'],
-            'active' => $this->isItemActiveForUrl($resolvedUrl),
+            // An `active` attribute (bool or closure) decides for a section with pages under it.
+            'active' => array_key_exists('active', $attributes) ? (bool) value($attributes['active']) : $this->isItemActiveForUrl($resolvedUrl),
             'slug' => $attributes['slug'] ?? Str::slug($item['title'], '-'),
         ];
 

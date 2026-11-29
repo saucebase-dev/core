@@ -29,6 +29,11 @@ interface AppLayoutProps {
      * like a chat list). Off: no handle, and the default width whatever was saved.
      */
     resizable?: boolean;
+    /**
+     * Open with the sidebar collapsed to its icons (a page with a panel of its own, like a
+     * chat list). The trigger still opens it; neither is saved over the reader's choice.
+     */
+    collapseSidebar?: boolean;
     children: ReactNode;
 }
 
@@ -36,10 +41,19 @@ export default function AppLayout({
     title,
     breadcrumbs,
     resizable = false,
+    collapseSidebar = false,
     children,
 }: AppLayoutProps) {
     const t = useT();
-    const { isOpen, setIsOpen, width, setWidth } = useSidebarState();
+    const {
+        isOpen: savedOpen,
+        setIsOpen: setSavedOpen,
+        width,
+        setWidth,
+    } = useSidebarState();
+    const [pageOpen, setPageOpen] = useState(false);
+    const isOpen = collapseSidebar ? pageOpen : savedOpen;
+    const setIsOpen = collapseSidebar ? setPageOpen : setSavedOpen;
     const [resizing, setResizing] = useState(false);
     const page = usePage();
 

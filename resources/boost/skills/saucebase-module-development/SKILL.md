@@ -94,7 +94,8 @@ Navigation::add('Roadmap', fn () => route('roadmap.index'), function (Section $s
 Pass the URL as a closure: it resolves when navigation renders, not when the file loads. `Navigation::addWhen($condition, ...)`
 shows an item only while `$condition` returns true. Besides `group`, `slug`, `icon`, and `order`, items may
 set `action`, `type`, `external`, `newPage`, `class`, and `badge`. The `icon` and `action` names must be
-registered by the frontend; see `saucebase-frontend-development`.
+registered by the frontend; see `saucebase-frontend-development`. An item is active on its exact URL; for a
+section with pages under it, `active` decides instead (a bool or closure: `fn () => request()->routeIs('chat.*')`).
 
 ## Breadcrumbs
 

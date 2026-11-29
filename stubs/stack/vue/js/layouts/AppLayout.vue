@@ -31,10 +31,23 @@ const props = defineProps<{
      * like a chat list). Off: no handle, and the default width whatever was saved.
      */
     resizable?: boolean;
+    /**
+     * Open with the sidebar collapsed to its icons (a page with a panel of its own, like a
+     * chat list). The trigger still opens it; neither is saved over the reader's choice.
+     */
+    collapseSidebar?: boolean;
 }>();
 
 // Persist sidebar state and width across Inertia navigation
-const { isOpen, width } = useSidebarState();
+const { isOpen: savedOpen, width } = useSidebarState();
+const pageOpen = ref(false);
+const isOpen = computed({
+    get: () => (props.collapseSidebar ? pageOpen.value : savedOpen.value),
+    set: (open: boolean) => {
+        if (props.collapseSidebar) pageOpen.value = open;
+        else savedOpen.value = open;
+    },
+});
 const resizing = ref(false);
 
 // Get auto-generated breadcrumbs from Inertia props

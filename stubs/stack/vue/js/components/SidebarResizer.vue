@@ -11,7 +11,8 @@ import { ref } from 'vue';
  * The sidebar's edge: drag it, or use the arrow keys, to resize the sidebar; a double
  * click resets it. Rendered right after the sidebar inside SidebarProvider, so it sits on
  * `--sidebar-width` and hides with the collapsed sidebar (the sidebar is its `peer`).
- * Left-side sidebars only: the width is the pointer's distance from the window's left edge.
+ * Left-side sidebars only: the width is the pointer's distance from the sidebar's left edge
+ * (the window's, or the positioned panel the handle sits in).
  */
 const width = defineModel<number | null>('width', { required: true });
 const resizing = defineModel<boolean>('resizing', { default: false });
@@ -19,6 +20,10 @@ const resizing = defineModel<boolean>('resizing', { default: false });
 const STEP = 16;
 
 const handle = ref<HTMLElement>();
+// The sidebar's left edge: the window's for the app sidebar (the handle is fixed, so it has
+// no offsetParent), a panel's own when the handle sits in it (positioned, `relative`).
+const origin = () =>
+    handle.value?.offsetParent?.getBoundingClientRect().left ?? 0;
 function start(event: PointerEvent): void {
     // The primary button only: a right-click's context menu can swallow pointerup.
     if (event.button !== 0) {
@@ -31,14 +36,14 @@ function start(event: PointerEvent): void {
 
 function move(event: PointerEvent): void {
     if (resizing.value) {
-        width.value = clamp(event.clientX);
+        width.value = clamp(event.clientX - origin());
     }
 }
 
 function nudge(by: number): void {
     // The handle straddles the edge: its middle is the current width.
     const rect = handle.value!.getBoundingClientRect();
-    width.value = clamp(rect.left + rect.width / 2 + by);
+    width.value = clamp(rect.left + rect.width / 2 - origin() + by);
 }
 </script>
 

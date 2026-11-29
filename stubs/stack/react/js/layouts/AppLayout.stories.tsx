@@ -143,3 +143,31 @@ export const ResizableSavedTooWide = meta.story({
         await waitFor(() => expect(sidebarWidth(canvasElement)).toBe('448px'));
     },
 });
+
+/**
+ * `collapseSidebar`: the page opens with the sidebar collapsed to its icons, for a page with
+ * a panel of its own (a chat list). The trigger still opens it; neither is saved, so other
+ * pages keep the reader's choice.
+ */
+export const CollapsedSidebar = meta.story({
+    args: { collapseSidebar: true },
+    beforeEach: () => {
+        localStorage.setItem('sidebar:state', 'true');
+        return () => localStorage.removeItem('sidebar:state');
+    },
+    play: async ({ canvas, canvasElement, userEvent }) => {
+        const sidebar = () =>
+            canvasElement.querySelector('[data-slot="sidebar"][data-state]')!;
+        await waitFor(() =>
+            expect(sidebar().getAttribute('data-state')).toBe('collapsed'),
+        );
+
+        await userEvent.click(
+            canvas.getByRole('button', { name: 'Toggle Sidebar' }),
+        );
+        await waitFor(() =>
+            expect(sidebar().getAttribute('data-state')).toBe('expanded'),
+        );
+        await expect(localStorage.getItem('sidebar:state')).toBe('true');
+    },
+});
