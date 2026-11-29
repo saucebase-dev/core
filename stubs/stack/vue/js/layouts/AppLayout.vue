@@ -26,6 +26,11 @@ import { computed, ref } from 'vue';
 const props = defineProps<{
     title?: string;
     breadcrumbs?: BreadcrumbType[];
+    /**
+     * The sidebar's edge drags to resize it (a page whose sidebar holds long items,
+     * like a chat list). Off: no handle, and the default width whatever was saved.
+     */
+    resizable?: boolean;
 }>();
 
 // Persist sidebar state and width across Inertia navigation
@@ -46,7 +51,9 @@ const displayBreadcrumbs = computed(() => {
     <!-- While dragging, the sidebar follows the pointer instead of easing after it. -->
     <SidebarProvider
         v-model:open="isOpen"
-        :style="width ? { '--sidebar-width': `${width}px` } : undefined"
+        :style="
+            resizable && width ? { '--sidebar-width': `${width}px` } : undefined
+        "
         :class="{
             'cursor-col-resize select-none [&_[data-slot=sidebar]_*]:transition-none':
                 resizing,
@@ -56,7 +63,11 @@ const displayBreadcrumbs = computed(() => {
             <title>{{ title }}</title>
         </Head>
         <AppSidebar />
-        <SidebarResizer v-model:width="width" v-model:resizing="resizing" />
+        <SidebarResizer
+            v-if="resizable"
+            v-model:width="width"
+            v-model:resizing="resizing"
+        />
         <SidebarInset>
             <GlobalComponents position="dashboard::header.before" />
             <header

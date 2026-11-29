@@ -4,6 +4,8 @@ import { computed, type Ref } from 'vue';
 const SIDEBAR_STATE_KEY = 'sidebar:state';
 const SIDEBAR_WIDTH_KEY = 'sidebar:width';
 
+/** shadcn's `--sidebar-width` (16rem), the width with nothing saved. */
+export const SIDEBAR_DEFAULT_WIDTH = 256;
 export const SIDEBAR_MIN_WIDTH = 224;
 export const SIDEBAR_MAX_WIDTH = 448;
 

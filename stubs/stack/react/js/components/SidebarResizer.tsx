@@ -1,6 +1,7 @@
 import { useT } from '@saucebase/react/i18n';
 import {
     clampSidebarWidth as clamp,
+    SIDEBAR_DEFAULT_WIDTH,
     SIDEBAR_MAX_WIDTH as MAX,
     SIDEBAR_MIN_WIDTH as MIN,
 } from '@/hooks/useSidebarState';
@@ -42,7 +43,7 @@ export function SidebarResizer({
             role="separator"
             aria-orientation="vertical"
             aria-label={t('Resize sidebar')}
-            aria-valuenow={width ?? undefined}
+            aria-valuenow={width ?? SIDEBAR_DEFAULT_WIDTH}
             aria-valuemin={MIN}
             aria-valuemax={MAX}
             tabIndex={0}

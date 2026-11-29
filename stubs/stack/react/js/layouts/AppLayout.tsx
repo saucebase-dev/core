@@ -24,12 +24,18 @@ import AppSidebar from './AppSidebar';
 interface AppLayoutProps {
     title?: string;
     breadcrumbs?: BreadcrumbType[];
+    /**
+     * The sidebar's edge drags to resize it (a page whose sidebar holds long items,
+     * like a chat list). Off: no handle, and the default width whatever was saved.
+     */
+    resizable?: boolean;
     children: ReactNode;
 }
 
 export default function AppLayout({
     title,
     breadcrumbs,
+    resizable = false,
     children,
 }: AppLayoutProps) {
     const t = useT();
@@ -47,7 +53,7 @@ export default function AppLayout({
             open={isOpen}
             onOpenChange={setIsOpen}
             style={
-                width
+                resizable && width
                     ? ({ '--sidebar-width': `${width}px` } as CSSProperties)
                     : undefined
             }
@@ -59,12 +65,14 @@ export default function AppLayout({
         >
             <Head title={title} />
             <AppSidebar />
-            <SidebarResizer
-                width={width}
-                onWidthChange={setWidth}
-                resizing={resizing}
-                onResizingChange={setResizing}
-            />
+            {resizable && (
+                <SidebarResizer
+                    width={width}
+                    onWidthChange={setWidth}
+                    resizing={resizing}
+                    onResizingChange={setResizing}
+                />
+            )}
             <SidebarInset>
                 <GlobalComponents position="dashboard::header.before" />
                 <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-14">
@@ -80,7 +88,12 @@ export default function AppLayout({
                                     {displayBreadcrumbs.length > 0
                                         ? displayBreadcrumbs.map(
                                               (crumb, index) => (
-                                                  <Fragment key={crumb.url ?? crumb.title}>
+                                                  <Fragment
+                                                      key={
+                                                          crumb.url ??
+                                                          crumb.title
+                                                      }
+                                                  >
                                                       <BreadcrumbItem>
                                                           {crumb.url ? (
                                                               <BreadcrumbLink
