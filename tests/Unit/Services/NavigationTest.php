@@ -287,6 +287,24 @@ class NavigationTest extends TestCase
         $this->assertTrue($grouped['main'][0]['active']);
     }
 
+    public function test_an_active_attribute_decides_instead_of_the_url(): void
+    {
+        // A section with pages under it (/chat/{id}) stays active on all of them.
+        app()->instance('request', Request::create('http://localhost/chat/42'));
+
+        $this->navigation->add('Chat', 'http://localhost/chat', function (Section $section) {
+            $section->attributes(['group' => 'main', 'active' => fn () => request()->is('chat', 'chat/*')]);
+        });
+        $this->navigation->add('Off', 'http://localhost/chat/42', function (Section $section) {
+            $section->attributes(['group' => 'main', 'active' => false]);
+        });
+
+        $main = $this->navigation->treeGrouped()['main'];
+
+        $this->assertTrue($main[0]['active']);
+        $this->assertFalse($main[1]['active']);
+    }
+
     public function test_is_item_active_returns_false_for_different_url(): void
     {
         app()->instance('request', Request::create('http://localhost/settings'));
