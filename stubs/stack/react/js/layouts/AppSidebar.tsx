@@ -52,8 +52,11 @@ export default function AppSidebar({
                 <NavGroup items={items} />
                 {/* Between the nav and the bottom links: a module's own list (chat history). */}
                 <GlobalComponents position="dashboard::sidebar.content" />
-                <NavGroup items={secondaryItems} className="mt-auto" />
-                <GlobalComponents position="dashboard::sidebar.end" />
+                {/* Held at the bottom together, so the end slot stays there with no bottom links. */}
+                <div className="mt-auto flex flex-col gap-2">
+                    <NavGroup items={secondaryItems} />
+                    <GlobalComponents position="dashboard::sidebar.end" />
+                </div>
             </SidebarContent>
             <SidebarFooter>
                 {user && <NavUser user={user} items={userItems} />}

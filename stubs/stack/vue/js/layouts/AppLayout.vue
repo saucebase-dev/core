@@ -2,6 +2,7 @@
 import AppSidebar from '@/components/AppSidebar.vue';
 import GlobalComponents from '@/components/GlobalComponents.vue';
 import PageTransition from '@/components/PageTransition.vue';
+import SidebarResizer from '@/components/SidebarResizer.vue';
 
 import {
     Breadcrumb,
@@ -20,15 +21,34 @@ import {
 import { useSidebarState } from '@/composables/useSidebarState';
 import type { Breadcrumb as BreadcrumbType } from '@saucebase/core/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps<{
     title?: string;
     breadcrumbs?: BreadcrumbType[];
+    /**
+     * The sidebar's edge drags to resize it (a page whose sidebar holds long items,
+     * like a chat list). Off: no handle, and the default width whatever was saved.
+     */
+    resizable?: boolean;
+    /**
+     * Open with the sidebar collapsed to its icons (a page with a panel of its own, like a
+     * chat list). The trigger still opens it; neither is saved over the reader's choice.
+     */
+    collapseSidebar?: boolean;
 }>();
 
-// Persist sidebar state across Inertia navigation
-const { isOpen } = useSidebarState();
+// Persist sidebar state and width across Inertia navigation
+const { isOpen: savedOpen, width } = useSidebarState();
+const pageOpen = ref(false);
+const isOpen = computed({
+    get: () => (props.collapseSidebar ? pageOpen.value : savedOpen.value),
+    set: (open: boolean) => {
+        if (props.collapseSidebar) pageOpen.value = open;
+        else savedOpen.value = open;
+    },
+});
+const resizing = ref(false);
 
 // Get auto-generated breadcrumbs from Inertia props
 const page = usePage();
@@ -41,11 +61,26 @@ const displayBreadcrumbs = computed(() => {
 </script>
 
 <template>
-    <SidebarProvider v-model:open="isOpen">
+    <!-- While dragging, the sidebar follows the pointer instead of easing after it. -->
+    <SidebarProvider
+        v-model:open="isOpen"
+        :style="
+            resizable && width ? { '--sidebar-width': `${width}px` } : undefined
+        "
+        :class="{
+            'cursor-col-resize select-none [&_[data-slot=sidebar]_*]:transition-none':
+                resizing,
+        }"
+    >
         <Head>
             <title>{{ title }}</title>
         </Head>
         <AppSidebar />
+        <SidebarResizer
+            v-if="resizable"
+            v-model:width="width"
+            v-model:resizing="resizing"
+        />
         <SidebarInset>
             <GlobalComponents position="dashboard::header.before" />
             <header

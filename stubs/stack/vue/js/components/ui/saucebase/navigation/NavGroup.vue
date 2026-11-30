@@ -9,7 +9,8 @@ defineProps<{
 </script>
 
 <template>
-    <SidebarGroup>
+    <!-- No links, no group: an empty one keeps its padding and pushes the next block down. -->
+    <SidebarGroup v-if="items.length">
         <SidebarMenu>
             <NavItem
                 v-for="item in items"

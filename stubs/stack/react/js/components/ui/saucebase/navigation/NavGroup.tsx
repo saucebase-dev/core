@@ -8,6 +8,11 @@ interface NavGroupProps {
 }
 
 export default function NavGroup({ items, className }: NavGroupProps) {
+    // No links, no group: an empty one keeps its padding and pushes the next block down.
+    if (items.length === 0) {
+        return null;
+    }
+
     return (
         <SidebarGroup className={className}>
             <SidebarMenu>

@@ -1,6 +1,11 @@
 <template>
     <Transition name="page" mode="out-in" appear>
-        <div :key="$page.url" class="page-transition-wrapper">
+        <!--
+            Keyed on the component, not the URL: moving within one page type
+            (chat to chat, or a new chat moving onto its own URL) is not a page
+            change. Keyed on the URL it faded and remounted the whole page.
+        -->
+        <div :key="$page.component" class="page-transition-wrapper">
             <slot />
         </div>
     </Transition>
