@@ -155,3 +155,10 @@ runs:
           shell: bash
           working-directory: app
           run: php artisan migrate --seed --force
+
+        # As the installer does: files on the public disk (uploads, generated images) are
+        # served from public/storage.
+        - name: Link public storage
+          shell: bash
+          working-directory: app
+          run: php artisan storage:link
