@@ -5,7 +5,6 @@ import addonDocs from '@storybook/addon-docs';
 import addonThemes, { withThemeByClassName } from '@storybook/addon-themes';
 import addonVitest from '@storybook/addon-vitest';
 import { action } from 'storybook/actions';
-import { create } from 'storybook/theming';
 import addonPseudoStates from 'storybook-addon-pseudo-states';
 import addonTagBadges from 'storybook-addon-tag-badges';
 import { definePreview, setup } from '@storybook/vue3-vite';
@@ -21,6 +20,7 @@ import {
 import { registerNavigationDefaults } from '@/lib/navigation';
 import { resolveLanguage } from '@saucebase/vue/lib/language';
 import { i18nVue } from 'laravel-vue-i18n';
+import { DocsThemeContainer } from './docs-theme';
 import { page } from './page';
 
 // Ziggy's route(): Storybook has no routes, so every name exists, none is current, and a
@@ -123,14 +123,8 @@ const preview = definePreview({
             // control can't change it. Stories still set them in args.
             exclude: /^(as|asChild|by|testId|defaultValue|modelValue)$/,
         },
-        // Docs pages in the app's own fonts, not Storybook's.
-        docs: {
-            theme: create({
-                base: 'light',
-                fontBase: 'var(--font-sans)',
-                fontCode: 'var(--font-mono)',
-            }),
-        },
+        // Docs pages in the toolbar's theme and the app's own fonts.
+        docs: { container: DocsThemeContainer },
     },
     decorators: [
         // Every story renders inside Inertia's App, so usePage() works. A story sets its
