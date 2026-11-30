@@ -98,6 +98,20 @@ and limits the form width. It also asks for `manage settings`, the permission fo
 page whose settings belong to the module's own admin area overrides `canAccess()` with that area's
 permission.
 
+The form is written for the admin who opens it cold:
+
+- Every field sits in a `Section`, one per decision the admin makes (Billing: Payment provider,
+  Checkout, Subscriptions). Each section has a short heading, a one-line `description()` saying what
+  it controls, and an outlined Heroicon (`->icon(Heroicon::OutlinedPhoto)`).
+- Help texts say what happens, in the admin's words. An `.env` key appears only as the way to change
+  something; class, tool and package names stay out.
+- Empty fields show an example with `placeholder()`, and a select whose options come from another
+  field says what to fill in first.
+- When something else overrides the page (test mode, a value in `.env`), a `Callout` at the top of
+  its section says so, visible only while it applies.
+
+Billing's and AI chat's settings pages follow this.
+
 ## Admin Permission
 
 `access admin panel` only opens the panel. Every module's admin area is closed by its own permission,
