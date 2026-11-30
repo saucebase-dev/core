@@ -96,6 +96,24 @@ describe.each([
     });
 });
 
+// The toolbar's theme reaches a story through withThemeByClassName, a decorator: docs
+// pages without stories (the design system's) never ran it and stayed light. A docs
+// container, React like every docs page, follows the toolbar instead: one file for both.
+it('gives every docs page the toolbar theme', () => {
+    const file = (stack: string, name: string) =>
+        fs.readFileSync(path.join(STACKS, stack, 'js/.storybook', name), 'utf8');
+    const container = file('vue', 'docs-theme.ts');
+
+    expect(file('react', 'docs-theme.ts')).toBe(container);
+    expect(container).toContain('GLOBALS_UPDATED');
+    expect(container).toMatch(/classList\.toggle\('dark'/);
+    expect(container).toMatch(/base: 'dark'/);
+    for (const preview of [file('vue', 'preview.ts'), file('react', 'preview.tsx')]) {
+        expect(preview).toContain("from './docs-theme'");
+        expect(preview).toMatch(/container:\s*DocsThemeContainer/);
+    }
+});
+
 // The design-system pages are MDX, rendered by Storybook's React whatever the stack: one
 // page, kept the same in both.
 it('has the same design-system pages in both stacks', () => {
