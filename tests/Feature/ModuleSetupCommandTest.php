@@ -146,6 +146,22 @@ class ModuleSetupCommandTest extends TestCase
         $this->assertFalse(InstallFixtureCommand::$ran);
     }
 
+    public function test_the_run_again_command_keeps_configure_and_set_quoted(): void
+    {
+        Process::fake();
+
+        $this->artisan('saucebase:module-setup', [
+            'modules' => ['module-test-fixture'],
+            '--state' => 'missing',
+            '--configure' => true,
+            '--set' => ['module-test-fixture.days=9'],
+            '--no-interaction' => true,
+        ])
+            // The whole line: the command must end with its last option, with no period after it.
+            ->expectsOutput("  Fix it, then run this again: php artisan saucebase:module-setup module-test-fixture --state=missing --configure --set='module-test-fixture.days=9'")
+            ->assertFailed();
+    }
+
     /**
      * A template answers another module's install questions: keys under `configure` in
      * its composer.json that aren't install settings become that module's install options.

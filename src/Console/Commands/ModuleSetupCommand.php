@@ -4,6 +4,7 @@ namespace Saucebase\Core\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\ProcessUtils;
 use InterNACHI\Modular\Support\ModuleConfig;
 use InterNACHI\Modular\Support\ModuleRegistry;
 use Saucebase\Core\ModuleTaskfile;
@@ -92,7 +93,14 @@ class ModuleSetupCommand extends Command
             }
 
             if ($failed) {
-                $this->components->error("`{$command}` failed. Fix it, then run this again: php artisan saucebase:module-setup ".implode(' ', $this->argument('modules')).($this->option('state') ? ' --state='.$this->option('state') : '').($this->option('force') ? ' --force' : ''));
+                // The command on its own line: the error component would end it with a period.
+                $this->components->error("`{$command}` failed.");
+                $this->line('  Fix it, then run this again: php artisan saucebase:module-setup '.implode(' ', $this->argument('modules'))
+                    .($this->option('state') ? ' --state='.$this->option('state') : '')
+                    .($this->option('configure') ? ' --configure' : '')
+                    // Free text: quoted byte for byte (escapeshellarg drops what the locale can't read).
+                    .collect((array) $this->option('set'))->map(fn (string $set) => ' --set='.ProcessUtils::escapeArgument($set))->implode('')
+                    .($this->option('force') ? ' --force' : ''));
 
                 return self::FAILURE;
             }

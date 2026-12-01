@@ -1,12 +1,30 @@
 {
   "$schema": "https://getcomposer.org/schema.json",
   "name": "saucebase/core",
-  "description": "The AI-ready Laravel SaaS kit: billing, workspaces, blog and admin as modules, each with Laravel Boost guidelines and skills for your agent.",
+  "description": "The core of Saucebase, the AI-ready Laravel SaaS starter kit: the Vue or React starter UI (Inertia, Tailwind CSS, shadcn), the module system, a Filament admin panel, settings, navigation, translations and roles, with Laravel Boost guidelines for AI agents.",
   "keywords": [
-    "laravel",
     "saucebase",
-    "saas"
+    "laravel",
+    "laravel-package",
+    "laravel-starter-kit",
+    "laravel-saas",
+    "saas",
+    "saas-starter-kit",
+    "modular",
+    "modules",
+    "inertiajs",
+    "vuejs",
+    "reactjs",
+    "tailwindcss",
+    "shadcn",
+    "filament",
+    "admin-panel",
+    "typescript",
+    "laravel-boost",
+    "ai-agents",
+    "boilerplate"
   ],
+  "homepage": "https://saucebase-dev.github.io/docs/",
   "version": "v3.3.2",
   "license": "MIT",
   "authors": [
