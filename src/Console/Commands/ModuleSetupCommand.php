@@ -92,7 +92,12 @@ class ModuleSetupCommand extends Command
             }
 
             if ($failed) {
-                $this->components->error("`{$command}` failed. Fix it, then run this again: php artisan saucebase:module-setup ".implode(' ', $this->argument('modules')).($this->option('state') ? ' --state='.$this->option('state') : '').($this->option('force') ? ' --force' : ''));
+                $this->components->error("`{$command}` failed. Fix it, then run this again: php artisan saucebase:module-setup ".implode(' ', $this->argument('modules'))
+                    .($this->option('state') ? ' --state='.$this->option('state') : '')
+                    .($this->option('configure') ? ' --configure' : '')
+                    // Free text: quoted, so a value with spaces or quotes survives the shell.
+                    .collect((array) $this->option('set'))->map(fn (string $set) => ' --set='.escapeshellarg($set))->implode('')
+                    .($this->option('force') ? ' --force' : ''));
 
                 return self::FAILURE;
             }
