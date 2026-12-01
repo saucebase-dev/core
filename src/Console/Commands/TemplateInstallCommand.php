@@ -5,6 +5,7 @@ namespace Saucebase\Core\Console\Commands;
 use Dotenv\Dotenv;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\ProcessUtils;
 use Illuminate\Support\Str;
 use Saucebase\Core\Console\Traits\InstallsSaucebasePackages;
 use Saucebase\Core\ProjectConfig;
@@ -258,7 +259,7 @@ class TemplateInstallCommand extends Command
     {
         $command = 'php artisan saucebase:template-install '.$this->argument('template')
             .($this->option('state') ? ' --state='.$this->option('state') : '')
-            .collect((array) $this->option('set'))->map(fn (string $set) => ' --set='.escapeshellarg($set))->implode('');
+            .collect((array) $this->option('set'))->map(fn (string $set) => ' --set='.ProcessUtils::escapeArgument($set))->implode('');
 
         $this->components->error($error);
         $this->line("  Fix it, then run again: {$command}");

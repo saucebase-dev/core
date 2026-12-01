@@ -157,7 +157,8 @@ class ModuleSetupCommandTest extends TestCase
             '--set' => ['module-test-fixture.days=9'],
             '--no-interaction' => true,
         ])
-            ->expectsOutputToContain("run this again: php artisan saucebase:module-setup module-test-fixture --state=missing --configure --set='module-test-fixture.days=9'")
+            // The whole line: the command must end with its last option, with no period after it.
+            ->expectsOutput("  Fix it, then run this again: php artisan saucebase:module-setup module-test-fixture --state=missing --configure --set='module-test-fixture.days=9'")
             ->assertFailed();
     }
 
