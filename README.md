@@ -101,6 +101,7 @@ Tell me if any step fails.
 | [Roadmap](https://github.com/saucebase-dev/roadmap) | A public roadmap with feature requests and upvotes |
 | [Coming Soon](https://github.com/saucebase-dev/coming-soon) | A coming soon page while you build |
 | [Themes](https://github.com/saucebase-dev/themes) | A visual theme editor with live preview |
+| [AI Chat](https://github.com/saucebase-dev/ai-chat) | A streaming AI chat with web search, image generation and plan limits |
 
 ## Contributing
 

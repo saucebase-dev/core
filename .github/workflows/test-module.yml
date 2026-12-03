@@ -199,9 +199,10 @@ jobs:
 
             - name: Install Playwright
               working-directory: app
-              # Takes ~25s; a hung apt mirror would otherwise run until the job's limit.
+              # No --with-deps: the runner image has Chromium's libraries. It only added fonts and upgrades,
+              # from an apt mirror that is sometimes too slow.
               timeout-minutes: 2
-              run: ./node_modules/.bin/playwright install chromium --with-deps
+              run: ./node_modules/.bin/playwright install chromium
 
             - name: Prepare E2E variant
               if: inputs.e2e_setup != ''
