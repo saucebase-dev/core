@@ -25,6 +25,7 @@ In an existing app: `php artisan saucebase:recipe <Name> template --vendor=<vend
 The recipe writes it: `type: saucebase-template`, `require` = core and every Saucebase module the app has, `extra.saucebase.frameworks` = the stacks it kept.
 
 - A module added later: `saucebase:module-install <module>`, then add it to `require` by hand.
+- Before publishing, no `*` in `require`: the recipe writes it for a module installed from a branch (`dev-dev`). Use a caret range from the oldest minor the template needs (`^3.1`), so a new major never installs untested.
 - `extra.saucebase.configure` (optional): module settings for the install, e.g. `{"auth": {"registration_enabled": true}}`.
 - The demo's account goes on `Default{Template}DatabaseSeeder`, not here: `#[DemoAccount('notes@saucebase.dev', 'your notes and lists', featured: true)]`. The installer names it after `--demo` (see `saucebase-module-development`, Seeders).
 - Keep the template's frontend in `resources/js/{stack}/`. The installer flattens it into apps of that stack and refuses a module without the folder.
