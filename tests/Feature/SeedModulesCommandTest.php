@@ -255,6 +255,73 @@ class SeedModulesCommandTest extends TestCase
         $this->assertSame(['omega', 'alpha', 'omega showcase', 'alpha showcase'], self::$ran);
     }
 
+    /** The app's own state: `Database\Seeders\{State}DatabaseSeeder`, for an app that is not a template. */
+    public function test_the_apps_state_seeder_runs_after_every_modules(): void
+    {
+        require_once dirname(__DIR__).'/Fixtures/seed-order/seeders.php';
+        require_once dirname(__DIR__).'/Fixtures/app-state/seeders.php';
+        self::$ran = [];
+        $registry = Mockery::mock($this->app->make(ModuleRegistry::class));
+        $this->instance(ModuleRegistry::class, $registry);
+        $registry->shouldReceive('modules')->andReturn(collect([
+            'alpha' => new ModuleConfig('alpha', '/tmp/alpha', collect()),
+            'omega' => new ModuleConfig('omega', '/tmp/omega', collect()),
+        ]));
+
+        $this->artisan('modules:seed', ['--state' => 'tour'])
+            ->expectsOutputToContain('tour@example.com')
+            ->assertSuccessful();
+
+        $this->assertSame(['omega', 'alpha', 'omega tour', 'app tour'], self::$ran);
+    }
+
+    public function test_a_state_only_the_app_has_runs(): void
+    {
+        require_once dirname(__DIR__).'/Fixtures/app-state/seeders.php';
+        self::$ran = [];
+
+        $this->artisan('modules:seed', ['--state' => 'launch'])->assertSuccessful();
+
+        $this->assertSame(['DatabaseSeeder'], DatabaseSeeder::$ran);
+        $this->assertSame(['app launch'], self::$ran);
+    }
+
+    /** Content only, no account: nothing to sign in with, so .env is left alone. */
+    public function test_a_state_only_the_app_has_makes_no_password_without_accounts(): void
+    {
+        require_once dirname(__DIR__).'/Fixtures/app-state/seeders.php';
+        config(['saucebase.demo_password' => null]);
+        $env = $this->envFile("APP_NAME=Acme\n");
+
+        $this->artisan('modules:seed', ['--state' => 'launch'])->assertSuccessful();
+
+        $this->assertSame("APP_NAME=Acme\n", file_get_contents($env));
+    }
+
+    public function test_a_state_only_the_app_has_makes_a_password_for_its_accounts(): void
+    {
+        require_once dirname(__DIR__).'/Fixtures/app-state/seeders.php';
+        config(['saucebase.demo_password' => null]);
+        $env = $this->envFile("APP_NAME=Acme\n");
+
+        $this->artisan('modules:seed', ['--state' => 'tour'])->assertSuccessful();
+
+        $this->assertSame(10, strlen(Dotenv::parse(file_get_contents($env))['DEMO_PASSWORD'] ?? ''));
+    }
+
+    /** Naming modules limits the run to them: the app's seeder is not one. */
+    public function test_naming_modules_leaves_the_apps_state_seeder_out(): void
+    {
+        require_once dirname(__DIR__).'/Fixtures/app-state/seeders.php';
+        self::$ran = [];
+
+        $this->artisan('modules:seed', ['--module' => 'module-test-fixture', '--state' => 'launch'])
+            ->expectsOutputToContain('No module has a "launch" state.')
+            ->assertFailed();
+
+        $this->assertSame([], self::$ran);
+    }
+
     public function test_a_failing_seeder_fails_the_command(): void
     {
         require_once dirname(__DIR__).'/Fixtures/seed-order/seeders.php';

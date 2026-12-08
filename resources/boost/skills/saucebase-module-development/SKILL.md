@@ -161,8 +161,10 @@ redirects such as OAuth callbacks.
 
 `php artisan modules:seed` runs `Modules\<Name>\Database\Seeders\DatabaseSeeder` for every installed module
 that has one; `--module=<name>` limits it to one. `--state=<state>` then also runs `<State><Name>DatabaseSeeder`, after
-every module's required data exists; `showcase` is the sample content (`ShowcaseBlogDatabaseSeeder`). A state
-no module provides fails. In production it asks first; `--force` (also on `saucebase:module-setup` and
+every module's required data exists; `showcase` is the sample content (`ShowcaseBlogDatabaseSeeder`). The app
+itself can have a state too, for an app that is not a template: `Database\Seeders\<State>DatabaseSeeder` in
+`database/seeders/` runs last, after every module's, unless `--module` names modules. A state that neither
+a module nor the app provides fails. In production it asks first; `--force` (also on `saucebase:module-setup` and
 `saucebase:module-install`) skips the question. Each set runs in registry order, except that a seeder marked
 `#[SeedAfter('billing')]` (`Saucebase\Core\Attributes\SeedAfter`) runs after the named modules' seeder of the
 same kind; modules that aren't installed are ignored. A module with an admin area creates its `manage {module}` permission
@@ -173,6 +175,8 @@ A state seeder that creates accounts declares them on its class, one attribute e
 (`Saucebase\Core\Attributes\DemoAccount`). `php artisan modules:demo-accounts --state=showcase` lists them
 (`--json` for the installer); `featured` ones are named where people start, after `modules:seed --state` and in
 the installer's summary. Feature only the one or two to sign in with first. They all use `DEMO_PASSWORD`.
+The app's own state seeder declares its accounts the same way (listed under `app`). A state that only the app
+has, with no account declared, makes no `DEMO_PASSWORD`.
 
 ## Patches
 

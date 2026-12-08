@@ -42,6 +42,17 @@ class DemoAccountsCommandTest extends TestCase
         ], json_decode(Artisan::output(), true));
     }
 
+    public function test_it_lists_the_accounts_of_the_apps_own_state_seeder(): void
+    {
+        require_once dirname(__DIR__).'/Fixtures/app-state/seeders.php';
+
+        Artisan::call('modules:demo-accounts', ['--state' => 'tour', '--json' => true]);
+
+        $this->assertSame([
+            ['module' => 'app', 'email' => 'tour@example.com', 'description' => 'the whole app', 'featured' => true],
+        ], json_decode(Artisan::output(), true));
+    }
+
     /** The installer asks after any demo; a state nobody declares accounts for is no error. */
     public function test_a_state_without_accounts_gives_an_empty_list(): void
     {
