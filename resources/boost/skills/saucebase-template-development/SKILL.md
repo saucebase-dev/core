@@ -47,6 +47,7 @@ The recipe writes it: `type: saucebase-template`, `require` = core and every Sau
 | `Default<Name>DatabaseSeeder` | Only with `--demo` / `--state=default`: sample accounts and content |
 
 - `default` is the template's demo. Modules don't ship `Default…` seeders; the template recipe scaffolds an empty one.
+- An app that is not a template puts its own state in `Database\Seeders\<State>DatabaseSeeder` instead (see `saucebase-module-development`, Seeders).
 - Seeders run twice without duplicating (`firstOrCreate`, `updateOrCreate`). Test that: run the state twice.
 - Demo passwords come from `config('saucebase.demo_password')`. Never a literal. `modules:seed` makes a random one when it's unset.
 - A clean install has no demo data, so every empty page needs an empty state and a first action.

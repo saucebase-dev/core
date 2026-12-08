@@ -20,7 +20,10 @@ class DemoAccountsCommand extends Command
     public function handle(ModuleRegistry $registry): int
     {
         $state = Str::studly((string) $this->option('state'));
-        $accounts = $this->demoAccounts($this->seeders($registry->modules(), fn (string $studly) => "{$state}{$studly}DatabaseSeeder"));
+        $accounts = $this->demoAccounts(
+            $this->seeders($registry->modules(), fn (string $studly) => "{$state}{$studly}DatabaseSeeder")
+                ->union($this->appSeeder($state))
+        );
 
         if ($this->option('json')) {
             $this->line((string) json_encode($accounts));
@@ -29,7 +32,7 @@ class DemoAccountsCommand extends Command
         }
 
         if ($accounts === []) {
-            $this->components->info("No module declares demo accounts for the \"{$this->option('state')}\" state.");
+            $this->components->info("Neither a module nor the app declares demo accounts for the \"{$this->option('state')}\" state.");
 
             return self::SUCCESS;
         }

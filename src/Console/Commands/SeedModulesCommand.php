@@ -21,7 +21,7 @@ class SeedModulesCommand extends Command
 
     protected $signature = 'modules:seed
         {--module=* : Seed specific modules (case-insensitive), together. Omit to seed all.}
-        {--state= : Also run each module\'s seeder for this state, e.g. showcase runs ShowcaseBlogDatabaseSeeder}
+        {--state= : Also run each module\'s seeder for this state, e.g. showcase runs ShowcaseBlogDatabaseSeeder, then the app\'s (Database\\Seeders\\ShowcaseDatabaseSeeder)}
         {--force : Seed in production without asking}';
 
     protected $description = 'Seed all installed modules that have a DatabaseSeeder';
@@ -34,10 +34,6 @@ class SeedModulesCommand extends Command
         // accounts and content: never in production by accident.
         if (! $this->confirmToProceed()) {
             return self::FAILURE;
-        }
-
-        if ($state !== null && blank(config('saucebase.demo_password'))) {
-            $this->makeDemoPassword();
         }
 
         $modules = $registry->modules();
@@ -67,18 +63,30 @@ class SeedModulesCommand extends Command
         $required = $this->seeders($modules, fn (string $studly) => 'DatabaseSeeder');
         $stated = $state === null ? collect() : $this->seeders($modules, fn (string $studly) => "{$state}{$studly}DatabaseSeeder");
 
-        if ($state !== null && $stated->isEmpty()) {
-            $this->components->error("No module has a \"{$this->option('state')}\" state.");
+        // The app's own state runs last, over everything the modules made. Naming modules
+        // limits the run to them, and the app is not one.
+        $app = $state === null || $names !== [] ? collect() : $this->appSeeder($state);
+
+        if ($state !== null && $stated->isEmpty() && $app->isEmpty()) {
+            $this->components->error("No module has a \"{$this->option('state')}\" state.".($names === [] ? " Nor does the app (Database\\Seeders\\{$state}DatabaseSeeder)." : ''));
 
             return self::FAILURE;
+        }
+
+        // A module's state may create accounts, so it gets a password. A state only the app
+        // has gets one when it declares accounts: content alone leaves .env untouched.
+        $accounts = $stated->isNotEmpty() || $this->demoAccounts($app) !== [];
+
+        if ($accounts && blank(config('saucebase.demo_password'))) {
+            $this->makeDemoPassword();
         }
 
         // Every module's required data exists before any state refers to it.
-        if (! $this->seed($required) || ! $this->seed($stated)) {
+        if (! $this->seed($required) || ! $this->seed($stated) || ! $this->seed($app)) {
             return self::FAILURE;
         }
 
-        $featured = collect($this->demoAccounts($stated))->where('featured', true)
+        $featured = collect($this->demoAccounts($stated->union($app)))->where('featured', true)
             ->map(fn (array $account): string => "{$account['email']} ({$account['description']})");
 
         if ($featured->isNotEmpty()) {
