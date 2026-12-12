@@ -101,7 +101,7 @@ class Navigation extends SpatieNavigation
      * @return array Associative array of grouped MenuItems, e.g.:
      *               [
      *               'main' => [...MenuItem[]],
-     *               'settings' => [...MenuItem[]],
+     *               'secondary' => [...MenuItem[]],
      *               'user' => [...MenuItem[]],
      *               ]
      */
