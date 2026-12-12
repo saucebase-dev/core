@@ -13,7 +13,6 @@ import type { Settings } from '../lib/settings';
 export interface Navigation {
     main: MenuItem[];
     secondary: MenuItem[];
-    settings: MenuItem[];
     user: MenuItem[];
     landing: MenuItem[];
 }

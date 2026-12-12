@@ -59,13 +59,15 @@ class ConfigServiceProvider extends ServiceProvider
     /**
      * Filament has no notion of Saucebase modules, so this key is ours alone —
      * read by `ModulesPlugin` and `ModulePlugin` to decide whether module pages
-     * are grouped into clusters.
+     * are grouped into clusters. Defaults only: no package sets this key, so an
+     * app's own `filament.modules.clusters` values win.
      */
     private function configureFilament(): void
     {
         config()->set('filament.modules.clusters', [
             'enabled' => true,
             'use-top-navigation' => false,
+            ...config('filament.modules.clusters', []),
         ]);
     }
 
