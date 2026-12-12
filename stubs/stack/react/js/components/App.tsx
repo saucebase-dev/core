@@ -1,5 +1,4 @@
-import { router } from '@inertiajs/react';
-import { showToast } from '@saucebase/react/lib/toastActions';
+import { listenForToasts } from '@saucebase/react/lib/toastActions';
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import DynamicDialog from './DynamicDialog';
@@ -11,14 +10,7 @@ interface AppProps {
 }
 
 export default function App({ children }: AppProps) {
-    useEffect(() => {
-        return router.on('navigate', (event) => {
-            const toastProp = event.detail.page.props.toast as
-                | Saucebase.Core.Data.ToastData
-                | undefined;
-            if (toastProp) showToast(toastProp);
-        });
-    }, []);
+    useEffect(() => listenForToasts(), []);
 
     return (
         <>
