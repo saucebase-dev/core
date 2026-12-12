@@ -80,6 +80,7 @@ class InstallCommand extends Command
 
         $files->copyDirectory($stubs.'/app', $this->laravel->basePath());
         $files->copyDirectory(dirname(__DIR__, 3).'/public', $this->laravel->publicPath());
+        $this->removeDefaultRobots($files);
         ServiceProvider::addProviderToBootstrapFile('App\Providers\Filament\AdminPanelProvider');
         $this->callSilently('filament:assets');
         $this->configureComposer($files);
@@ -104,6 +105,19 @@ class InstallCommand extends Command
         ]);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The web server serves a static file before Laravel runs, so Laravel's default
+     * robots.txt would hide core's /robots.txt route. One the application changed stays.
+     */
+    private function removeDefaultRobots(Filesystem $files): void
+    {
+        $path = $this->laravel->publicPath('robots.txt');
+
+        if ($files->exists($path) && trim(str_replace("\r\n", "\n", $files->get($path))) === "User-agent: *\nDisallow:") {
+            $files->delete($path);
+        }
     }
 
     /** Added to the application's own .gitignore, which keeps every line it already has. */

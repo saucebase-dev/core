@@ -52,6 +52,27 @@ class InstallCommandTest extends TestCase
         $this->assertFileExists($this->appPath.'/public/images/icon-on-light.svg');
     }
 
+    /** The web server serves a static file before Laravel runs, so Laravel's default would hide core's /robots.txt route. */
+    public function test_it_removes_laravels_default_robots_txt(): void
+    {
+        $this->files->ensureDirectoryExists($this->appPath.'/public');
+        $this->files->put($this->appPath.'/public/robots.txt', "User-agent: *\nDisallow:\n");
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertFileDoesNotExist($this->appPath.'/public/robots.txt');
+    }
+
+    public function test_it_keeps_a_robots_txt_the_application_changed(): void
+    {
+        $this->files->ensureDirectoryExists($this->appPath.'/public');
+        $this->files->put($this->appPath.'/public/robots.txt', "User-agent: *\nDisallow: /private\n");
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertSame("User-agent: *\nDisallow: /private\n", $this->read('public/robots.txt'));
+    }
+
     public function test_it_replaces_laravels_readme_with_one_for_saucebase(): void
     {
         $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
