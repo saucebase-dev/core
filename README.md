@@ -6,7 +6,7 @@
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=saucebase-dev_core&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=saucebase-dev_core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Documentation](https://saucebase-dev.github.io/docs/)** · **[Guide for AI agents](https://saucebase-dev.github.io/docs/for-agents.md)**
+**[Documentation](https://docs.saucebase.dev/)** · **[Guide for AI agents](https://docs.saucebase.dev/for-agents.md)**
 
 The Laravel package every [Saucebase](https://github.com/saucebase-dev/saucebase) app runs on. Saucebase is the AI-ready Laravel SaaS kit: a Vue or React app with an admin panel, built from modules you add as you need them.
 

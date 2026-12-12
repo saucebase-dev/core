@@ -38,7 +38,7 @@ const title = '{Module}';
                     </CardDescription>
                 </CardHeader>
                 <CardFooter class="relative z-10 flex gap-2">
-                    <a href="https://saucebase-dev.github.io/docs/" target="_blank" rel="noopener">
+                    <a href="https://docs.saucebase.dev/" target="_blank" rel="noopener">
                         <Button variant="secondary">
                             <IconRocket class="size-4" />
                             {{ $t('View Documentation') }}

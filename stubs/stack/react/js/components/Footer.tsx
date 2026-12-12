@@ -31,7 +31,7 @@ export default function Footer() {
                             {t('GitHub')}
                         </a>
                         <a
-                            href="https://saucebase-dev.github.io/docs/"
+                            href="https://docs.saucebase.dev/"
                             className="hover:text-foreground"
                         >
                             {t('Documentation')}

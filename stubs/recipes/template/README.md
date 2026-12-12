@@ -25,4 +25,4 @@ php artisan modules:seed --module={module-} --state=default           # load the
 php artisan test --compact modules/{module-}/tests
 ```
 
-Publish `modules/{module-}` as its own Git repository. See [Templates](https://saucebase-dev.github.io/docs/fundamentals/templates).
+Publish `modules/{module-}` as its own Git repository. See [Templates](https://docs.saucebase.dev/core/templates).
