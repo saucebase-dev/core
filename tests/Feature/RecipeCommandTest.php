@@ -275,6 +275,20 @@ class RecipeCommandTest extends TestCase
         $this->assertStringContainsString("// import { registerIcon } from '@saucebase/react/lib/navigation';", $this->read('resources/js/react/app.tsx'));
     }
 
+    /** The navigation badge uses a variant the frontend's MenuBadge type accepts. */
+    public function test_the_navigation_badge_uses_a_variant_the_frontend_has(): void
+    {
+        preg_match("/variant\?: ([^;]+);/", $this->files->get(dirname(__DIR__, 2).'/resources/js/types/index.ts'), $type);
+        $variants = array_map(fn (string $variant): string => trim($variant, " '"), explode('|', $type[1]));
+
+        foreach (['basic', 'template'] as $recipe) {
+            $navigation = $this->files->get(dirname(__DIR__, 2)."/stubs/recipes/{$recipe}/routes/navigation.php");
+
+            $this->assertSame(1, preg_match("/'variant' => '([^']+)'/", $navigation, $badge));
+            $this->assertContains($badge[1], $variants, "The {$recipe} recipe");
+        }
+    }
+
     public function test_the_temporary_folder_is_removed(): void
     {
         $this->installedWith('vue');
