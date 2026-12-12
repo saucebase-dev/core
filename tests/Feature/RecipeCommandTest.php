@@ -40,7 +40,8 @@ class RecipeCommandTest extends TestCase
 
         // The recipe names core's classes, which move: a stale name breaks every new module.
         $this->assertStringContainsString('use '.ModuleServiceProvider::class.';', $this->read('src/Providers/NotesServiceProvider.php'));
-        $this->assertStringContainsString('"type": "saucebase-module"', $this->read('composer.json'));
+        // An app's own module, not Saucebase's: saucebase-module is listed from Packagist as a Saucebase module.
+        $this->assertStringContainsString('"type": "laravel-module"', $this->read('composer.json'));
         $this->assertStringContainsString('"name": "modules/notes"', $this->read('composer.json'));
         $this->assertSame(['name' => '@modules/notes', 'private' => true, 'type' => 'module'], json_decode($this->read('package.json'), true));
 

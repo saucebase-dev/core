@@ -21,7 +21,7 @@ class RecipeToModuleCommand extends Command
                             {module? : The name of the module to create}
                             {recipe? : The recipe to create it from, by its folder name (e.g. basic)}
                             {--vendor= : Composer vendor prefix (e.g. saucebase)}
-                            {--type=saucebase-module : Composer package type}';
+                            {--type=laravel-module : Composer package type (saucebase-module is for modules Saucebase publishes)}';
 
     protected $description = 'Create starter module from a recipe';
 
@@ -57,7 +57,7 @@ class RecipeToModuleCommand extends Command
         $this->composerVendor = $this->option('vendor')
             ?: config('app-modules.modules_vendor')
             ?: Str::kebab(config('app-modules.modules_namespace', 'Modules'));
-        $this->composerType = $this->option('type') ?: 'saucebase-module';
+        $this->composerType = $this->option('type') ?: 'laravel-module';
         $this->moduleConfigPath = base_path(config('app-modules.modules_directory', 'modules')).'/';
 
         if (file_exists($this->moduleConfigPath.$this->moduleFolder)) {
