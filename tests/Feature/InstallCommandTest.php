@@ -244,6 +244,28 @@ class InstallCommandTest extends TestCase
         $this->assertStringContainsString('"dont-discover": []', $this->read('composer.json'));
     }
 
+    /** Core's guidance says `composer boost:update` brings the modules' guidelines and skills to the agent. */
+    public function test_it_adds_the_script_that_updates_the_agents_guidance(): void
+    {
+        $this->files->put($this->appPath.'/composer.json', json_encode(['name' => 'acme/app']));
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertSame([
+            '@php artisan modules:boost --ansi',
+            '@php artisan boost:update --discover --no-interaction',
+        ], json_decode($this->read('composer.json'), true)['scripts']['boost:update']);
+    }
+
+    public function test_it_keeps_the_applications_own_boost_update_script(): void
+    {
+        $this->files->put($this->appPath.'/composer.json', json_encode(['name' => 'acme/app', 'scripts' => ['boost:update' => ['@php artisan boost:update']]]));
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertSame(['@php artisan boost:update'], json_decode($this->read('composer.json'), true)['scripts']['boost:update']);
+    }
+
     public function test_it_lets_the_application_hold_modules_of_its_own(): void
     {
         $this->files->put($this->appPath.'/composer.json', json_encode(['name' => 'acme/app']));
@@ -436,7 +458,7 @@ class InstallCommandTest extends TestCase
     public function test_it_says_to_set_up_boost_for_the_agent(): void
     {
         $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])
-            ->expectsOutputToContain('php artisan boost:install')
+            ->expectsOutputToContain('php artisan boost:install, then composer boost:update')
             ->assertSuccessful();
     }
 
