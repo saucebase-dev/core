@@ -5,7 +5,7 @@ import {
     SidebarProvider,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { expect } from 'storybook/test';
+import { expect, screen } from 'storybook/test';
 import AppSidebar from './AppSidebar';
 
 /**
@@ -75,6 +75,26 @@ export const AllItemTypes = meta.story({
         await expect(
             canvas.getByRole('link', { name: /Admin/ }),
         ).toHaveAttribute('href', '#');
+    },
+});
+
+/** The user menu draws a module's badges, plain links and new-tab links, as the sidebar does. */
+export const UserMenuItemTypes = meta.story({
+    parameters: { inertia: { navigation: itemTypes, auth: { user } } },
+    play: async ({ canvas, userEvent }) => {
+        await userEvent.click(canvas.getByTestId('user-menu-trigger'));
+
+        await expect(
+            await screen.findByRole('menuitem', { name: /Notifications/ }),
+        ).toHaveTextContent('5');
+
+        const help = screen.getByRole('menuitem', { name: /Help center/ });
+        await expect(help).toHaveAttribute('target', '_blank');
+        await expect(help).toHaveAttribute('rel', 'noopener noreferrer');
+
+        await expect(
+            screen.getByRole('menuitem', { name: /Changelog/ }),
+        ).toHaveAttribute('target', '_blank');
     },
 });
 
