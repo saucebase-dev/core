@@ -28,7 +28,7 @@ class SettingsController
             fn (SettingsSection $section): bool => $section->slug() === $requested,
         ) ?? $sections->first();
 
-        return Inertia::modal('Settings', [
+        return new Modal('Settings', [
             'activeSection' => $active?->slug(),
             'sectionProps' => $this->resolveProps($sections, $active),
         ]);
