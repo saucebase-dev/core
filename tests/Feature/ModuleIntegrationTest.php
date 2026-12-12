@@ -10,7 +10,9 @@ use Illuminate\Support\ServiceProvider;
 use Modules\ModuleTestFixture\Filament\ModuleTestFixturePlugin;
 use Modules\ModuleTestFixture\Providers\ModuleTestFixtureServiceProvider;
 use Saucebase\Breadcrumbs\Breadcrumbs;
+use Saucebase\Breadcrumbs\Manager;
 use Saucebase\Core\Facades\Navigation;
+use Saucebase\Core\Providers\BreadcrumbServiceProvider;
 use Saucebase\Core\Settings\SectionRegistry;
 use Saucebase\Core\Tests\Concerns\InteractsWithFixtureModules;
 use Saucebase\Core\Tests\TestCase;
@@ -97,6 +99,32 @@ class ModuleIntegrationTest extends TestCase
     {
         $this->refreshApplication();
         Breadcrumbs::clearResolvedInstances();
+
+        $this->assertTrue(Breadcrumbs::exists('module-test-fixture.index'));
+    }
+
+    /** Booting the provider again in one application must not register a trail twice. */
+    public function test_a_second_provider_instance_does_not_register_module_breadcrumbs_twice(): void
+    {
+        (new BreadcrumbServiceProvider($this->app))->boot();
+        (new BreadcrumbServiceProvider($this->app))->boot();
+
+        $this->assertTrue(Breadcrumbs::exists('module-test-fixture.index'));
+    }
+
+    /**
+     * With cached routes the module loader skips `routes/*.php`, so core loads the trails,
+     * in every application of the process, once per application.
+     */
+    public function test_every_application_with_cached_routes_registers_module_breadcrumbs_once(): void
+    {
+        $this->refreshApplication();
+        $this->app->instance('routes.cached', true);
+        $this->app->forgetInstance(Manager::class);
+        Breadcrumbs::clearResolvedInstances();
+
+        (new BreadcrumbServiceProvider($this->app))->boot();
+        (new BreadcrumbServiceProvider($this->app))->boot();
 
         $this->assertTrue(Breadcrumbs::exists('module-test-fixture.index'));
     }
