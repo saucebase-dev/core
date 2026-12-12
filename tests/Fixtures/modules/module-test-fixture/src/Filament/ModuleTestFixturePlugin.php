@@ -14,11 +14,6 @@ class ModuleTestFixturePlugin implements Plugin
         return 'module-test-fixture';
     }
 
-    public function getModuleName(): string
-    {
-        return 'module-test-fixture';
-    }
-
     public static function getNavigationGroupSort(): int
     {
         return 10;

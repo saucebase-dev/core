@@ -2,28 +2,40 @@
 
 namespace Saucebase\Core\Tests\Unit\Filament;
 
-use Filament\Contracts\Plugin;
+use Filament\Facades\Filament;
 use Filament\Panel;
-use Saucebase\Core\Filament\ModulePlugin;
+use Modules\ModuleTestFixture\Filament\ModuleTestFixturePlugin;
+use Modules\ModuleTestFixture\Filament\Pages\ModuleTestFixturePage;
+use Saucebase\Core\Tests\Concerns\InteractsWithFixtureModules;
 use Saucebase\Core\Tests\TestCase;
 
 /**
  * A module plugin points Filament discovery at the module's own folders and namespace.
  * A wrong path or namespace registers nothing and fails silently, so both are asserted.
+ *
+ * The fixture's name is two words: its folder (`module-test-fixture`) and its namespace
+ * (`ModuleTestFixture`) differ, so neither can be derived from the other by casing alone.
  */
 class ModulePluginTest extends TestCase
 {
+    use InteractsWithFixtureModules;
+
     public function test_pages_resources_and_widgets_are_discovered_in_the_module(): void
     {
         $panel = $this->registerPlugin();
-        $src = module_path('Shop', 'src').DIRECTORY_SEPARATOR.'Filament'.DIRECTORY_SEPARATOR;
+        $src = module_path('module-test-fixture', 'src').DIRECTORY_SEPARATOR.'Filament'.DIRECTORY_SEPARATOR;
 
         $this->assertSame([$src.'Pages'], $panel->getPageDirectories());
-        $this->assertSame(['Modules\\Shop\\Filament\\Pages'], $panel->getPageNamespaces());
+        $this->assertSame(['Modules\\ModuleTestFixture\\Filament\\Pages'], $panel->getPageNamespaces());
         $this->assertSame([$src.'Resources'], $panel->getResourceDirectories());
-        $this->assertSame(['Modules\\Shop\\Filament\\Resources'], $panel->getResourceNamespaces());
+        $this->assertSame(['Modules\\ModuleTestFixture\\Filament\\Resources'], $panel->getResourceNamespaces());
         $this->assertSame([$src.'Widgets'], $panel->getWidgetDirectories());
-        $this->assertSame(['Modules\\Shop\\Filament\\Widgets'], $panel->getWidgetNamespaces());
+        $this->assertSame(['Modules\\ModuleTestFixture\\Filament\\Widgets'], $panel->getWidgetNamespaces());
+    }
+
+    public function test_the_admin_panel_has_the_modules_pages(): void
+    {
+        $this->assertContains(ModuleTestFixturePage::class, Filament::getPanel('admin')->getPages());
     }
 
     public function test_clusters_are_not_discovered_when_the_setting_is_missing(): void
@@ -40,10 +52,10 @@ class ModulePluginTest extends TestCase
         $panel = $this->registerPlugin();
 
         $this->assertSame(
-            [module_path('Shop', 'src').DIRECTORY_SEPARATOR.'Filament'.DIRECTORY_SEPARATOR.'Clusters'],
+            [module_path('module-test-fixture', 'src').DIRECTORY_SEPARATOR.'Filament'.DIRECTORY_SEPARATOR.'Clusters'],
             $panel->getClusterDirectories(),
         );
-        $this->assertSame(['Modules\\Shop\\Filament\\Clusters'], $panel->getClusterNamespaces());
+        $this->assertSame(['Modules\\ModuleTestFixture\\Filament\\Clusters'], $panel->getClusterNamespaces());
     }
 
     public function test_the_after_register_hook_runs(): void
@@ -64,28 +76,12 @@ class ModulePluginTest extends TestCase
         return $panel;
     }
 
-    private function plugin(): Plugin
+    /** Named after its parent, so the registry still finds its module. */
+    private function plugin(): ModuleTestFixturePlugin
     {
-        return new class implements Plugin
+        return new class extends ModuleTestFixturePlugin
         {
-            use ModulePlugin;
-
             public ?Panel $registeredOn = null;
-
-            public function getId(): string
-            {
-                return 'shop';
-            }
-
-            public function getModuleName(): string
-            {
-                return 'Shop';
-            }
-
-            public function boot(Panel $panel): void
-            {
-                // Required by the Plugin contract; not under test.
-            }
 
             public function afterRegister(Panel $panel)
             {
