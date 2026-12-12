@@ -99,6 +99,37 @@ class InstallCommandTest extends TestCase
         $this->assertTrue($tasks['workers']['failfast'], 'one worker stopping must stop both');
     }
 
+    /**
+     * A new app is plain Laravel plus core, so every task must run on what those two bring:
+     * artisan commands core or Laravel registers, and only the tools Laravel's own
+     * require-dev installs in vendor/bin.
+     */
+    public function test_the_taskfile_only_runs_what_a_new_app_has(): void
+    {
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $taskfile = $this->read('Taskfile.yml');
+
+        preg_match_all('/php artisan ([a-z][\w:-]*)/', $taskfile, $commands);
+        // `test` comes from nunomaduro/collision, in every new Laravel app's require-dev.
+        $missing = array_diff(array_unique($commands[1]), ['test'], array_keys(Artisan::all()));
+        $this->assertSame([], array_values($missing), 'Tasks call artisan commands a new app does not have.');
+
+        preg_match_all('#vendor/bin/(\w+)#', $taskfile, $binaries);
+        $this->assertSame([], array_values(array_diff($binaries[1], ['pint', 'phpunit'])), 'Tasks call tools a new app does not install.');
+    }
+
+    /** Without its own config, Vitest falls back to vite.config.js and collects the Playwright specs. */
+    public function test_unit_tests_only_collect_the_modules_lib_tests(): void
+    {
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $config = $this->read('vitest.config.ts');
+        $this->assertStringContainsString("include: ['modules/*/resources/js/lib/**/*.test.ts']", $config);
+        // A new app has no module with lib tests yet.
+        $this->assertStringContainsString('passWithNoTests: true', $config);
+    }
+
     public function test_it_writes_the_e2e_env_when_the_playwright_package_is_installed(): void
     {
         $ran = false;
