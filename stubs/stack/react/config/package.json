@@ -64,6 +64,7 @@
         "eslint-plugin-jsx-a11y": "^6.10.2",
         "eslint-plugin-react-hooks": "^7.1.1",
         "laravel-vite-plugin": "^3.2.0",
+        "laravel-vue-i18n": "^2.9.0",
         "lint-staged": "^17.6.0",
         "lucide-react": "^1.61.0",
         "prettier": "^3.9.10",
