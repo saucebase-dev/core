@@ -10,14 +10,9 @@ class ___Module___Plugin implements Plugin
 {
     use ModulePlugin;
 
-    public function getModuleName(): string
-    {
-        return '{Module}';
-    }
-
     public function getId(): string
     {
-        return '{module}';
+        return '{module-}';
     }
 
     public function boot(Panel $panel): void

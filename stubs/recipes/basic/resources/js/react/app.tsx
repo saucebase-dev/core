@@ -1,8 +1,8 @@
-// import { registerIcon } from '@/lib/navigation';
+// import { registerIcon } from '@saucebase/react/lib/navigation';
 // import IconExample from '~icons/lucide/example';
 
 // Custom styles: create resources/css/style.css in this module and uncomment.
-// import '@modules/{module}/resources/css/style.css';
+// import '@modules/{module-}/resources/css/style.css';
 
 /**
  * {Module} module setup

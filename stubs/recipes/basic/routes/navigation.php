@@ -20,7 +20,7 @@ Navigation::add('{Module}', fn () => route('{module-}.index'), function (Section
         'icon' => '{module-}',
         'badge' => [
             'content' => 'New',
-            'variant' => 'info',
+            'variant' => 'secondary',
         ],
     ]);
 });
