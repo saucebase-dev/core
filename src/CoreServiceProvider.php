@@ -7,6 +7,7 @@ use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
@@ -119,6 +120,10 @@ class CoreServiceProvider extends ServiceProvider
         if (! $this->app->runningInConsole()) {
             return;
         }
+
+        // Modules schedule their own work (billing expires checkout sessions, for one), and
+        // Laravel's `php artisan dev` runs no scheduler by default, so add one.
+        DevCommands::artisan('schedule:work', 'scheduler');
 
         // Publishing is opt-in ownership, not a duplicate: the migrator keys files by
         // migration name across every registered path, so a published copy replaces
