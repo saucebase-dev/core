@@ -25,15 +25,26 @@ class BreadcrumbServiceProvider extends ServiceProvider
     protected function loadBreadcrumbsFrom(string $path): void
     {
         if (file_exists($path)) {
-            require_once $path;
+            require $path;
         }
     }
 
     /**
-     * Load breadcrumbs from enabled modules.
+     * Load breadcrumbs from enabled modules, once per application.
+     *
+     * Without cached routes, internachi/modular already requires every module's
+     * `routes/*.php`, breadcrumbs.php included, so loading it again would register each
+     * trail twice. The flag lives in the container, not on this instance or the process:
+     * each application (a test, an Octane worker) loads its own trails exactly once.
      */
     protected function loadModuleBreadcrumbs(): void
     {
+        if (! $this->app->routesAreCached() || $this->app->bound('saucebase.module-breadcrumbs-loaded')) {
+            return;
+        }
+
+        $this->app->instance('saucebase.module-breadcrumbs-loaded', true);
+
         app(ModuleRegistry::class)->modules()->each(function ($module): void {
             $this->loadBreadcrumbsFrom($module->path('routes/breadcrumbs.php'));
         });
