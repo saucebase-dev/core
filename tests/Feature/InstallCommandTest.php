@@ -412,7 +412,8 @@ class InstallCommandTest extends TestCase
     public function test_it_says_to_add_the_auth_module(): void
     {
         $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])
-            ->expectsOutputToContain('composer require saucebase/auth')
+            ->expectsOutputToContain('php artisan saucebase:module-install auth')
+            ->doesntExpectOutputToContain('composer require saucebase/auth')
             ->assertSuccessful();
     }
 

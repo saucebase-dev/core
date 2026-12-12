@@ -100,7 +100,7 @@ class InstallCommand extends Command
             'npm install && npm run build',
             'php artisan migrate --seed',
             'php artisan boost:install (pick your agent: it reads the Saucebase guidelines and skills from there)',
-            'composer require saucebase/auth (sign-in pages: the dashboard and the admin panel need them)',
+            'php artisan saucebase:module-install auth (sign-in pages: the dashboard and the admin panel need them)',
         ]);
 
         return self::SUCCESS;
