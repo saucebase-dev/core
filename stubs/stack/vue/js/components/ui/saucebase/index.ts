@@ -56,7 +56,7 @@ export const modules = [
             label: () => trans('FOCUS HERE'),
             class: 'bg-destructive text-destructive-foreground border-destructive',
         },
-        href: 'https://saucebase-dev.github.io/docs/fundamentals/modules',
+        href: 'https://docs.saucebase.dev/core/modules',
         frameworks: ['vue', 'react'] as const,
         features: [
             () => trans('Single Command'),
@@ -75,7 +75,7 @@ export const modules = [
         icon: Lock,
         color: '--color-violet-600',
         badge: null,
-        href: 'https://saucebase-dev.github.io/docs/modules/auth',
+        href: 'https://docs.saucebase.dev/modules/auth',
         frameworks: ['vue', 'react'] as const,
         features: [
             () => trans('Login & Register'),
@@ -97,7 +97,7 @@ export const modules = [
         icon: CreditCard,
         color: '--color-green-600',
         badge: null,
-        href: 'https://saucebase-dev.github.io/docs/modules/billing',
+        href: 'https://docs.saucebase.dev/modules/billing',
         frameworks: ['vue', 'react'] as const,
         features: [
             () => trans('Checkout'),
@@ -116,7 +116,7 @@ export const modules = [
         icon: Map,
         color: '--color-amber-500',
         badge: null,
-        href: 'https://saucebase-dev.github.io/docs/modules/roadmap',
+        href: 'https://docs.saucebase.dev/modules/roadmap',
         frameworks: ['vue', 'react'] as const,
         features: [
             () => trans('Feature Requests'),
@@ -135,7 +135,7 @@ export const modules = [
         icon: Megaphone,
         color: '--color-indigo-500',
         badge: null,
-        href: 'https://saucebase-dev.github.io/docs/modules/announcements',
+        href: 'https://docs.saucebase.dev/modules/announcements',
         frameworks: ['vue', 'react'] as const,
         features: [
             () => trans('Banner'),
@@ -155,7 +155,7 @@ export const modules = [
         icon: Palette,
         color: '--color-purple-500',
         badge: NEW_BADGE,
-        href: 'https://saucebase-dev.github.io/docs/modules/themes',
+        href: 'https://docs.saucebase.dev/modules/themes',
         frameworks: ['vue', 'react'] as const,
         features: [
             () => trans('14 Built-in Themes'),
@@ -175,7 +175,7 @@ export const modules = [
         icon: Newspaper,
         color: '--color-rose-500',
         badge: NEW_BADGE,
-        href: 'https://saucebase-dev.github.io/docs/modules/blog',
+        href: 'https://docs.saucebase.dev/modules/blog',
         frameworks: ['vue', 'react'] as const,
         features: [
             () => trans('Posts'),

@@ -52,6 +52,27 @@ class InstallCommandTest extends TestCase
         $this->assertFileExists($this->appPath.'/public/images/icon-on-light.svg');
     }
 
+    /** The web server serves a static file before Laravel runs, so Laravel's default would hide core's /robots.txt route. */
+    public function test_it_removes_laravels_default_robots_txt(): void
+    {
+        $this->files->ensureDirectoryExists($this->appPath.'/public');
+        $this->files->put($this->appPath.'/public/robots.txt', "User-agent: *\nDisallow:\n");
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertFileDoesNotExist($this->appPath.'/public/robots.txt');
+    }
+
+    public function test_it_keeps_a_robots_txt_the_application_changed(): void
+    {
+        $this->files->ensureDirectoryExists($this->appPath.'/public');
+        $this->files->put($this->appPath.'/public/robots.txt', "User-agent: *\nDisallow: /private\n");
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertSame("User-agent: *\nDisallow: /private\n", $this->read('public/robots.txt'));
+    }
+
     public function test_it_replaces_laravels_readme_with_one_for_saucebase(): void
     {
         $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
@@ -97,6 +118,37 @@ class InstallCommandTest extends TestCase
         $this->assertStringContainsString('{{.APP}} php artisan schedule:work', $tasks['schedule']['cmd']);
         $this->assertSame(['queue', 'schedule'], $tasks['workers']['deps']);
         $this->assertTrue($tasks['workers']['failfast'], 'one worker stopping must stop both');
+    }
+
+    /**
+     * A new app is plain Laravel plus core, so every task must run on what those two bring:
+     * artisan commands core or Laravel registers, and only the tools Laravel's own
+     * require-dev installs in vendor/bin.
+     */
+    public function test_the_taskfile_only_runs_what_a_new_app_has(): void
+    {
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $taskfile = $this->read('Taskfile.yml');
+
+        preg_match_all('/php artisan ([a-z][\w:-]*)/', $taskfile, $commands);
+        // `test` comes from nunomaduro/collision, in every new Laravel app's require-dev.
+        $missing = array_diff(array_unique($commands[1]), ['test'], array_keys(Artisan::all()));
+        $this->assertSame([], array_values($missing), 'Tasks call artisan commands a new app does not have.');
+
+        preg_match_all('#vendor/bin/(\w+)#', $taskfile, $binaries);
+        $this->assertSame([], array_values(array_diff($binaries[1], ['pint', 'phpunit'])), 'Tasks call tools a new app does not install.');
+    }
+
+    /** Without its own config, Vitest falls back to vite.config.js and collects the Playwright specs. */
+    public function test_unit_tests_only_collect_the_modules_lib_tests(): void
+    {
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $config = $this->read('vitest.config.ts');
+        $this->assertStringContainsString("include: ['modules/*/resources/js/lib/**/*.test.ts']", $config);
+        // A new app has no module with lib tests yet.
+        $this->assertStringContainsString('passWithNoTests: true', $config);
     }
 
     public function test_it_writes_the_e2e_env_when_the_playwright_package_is_installed(): void
@@ -182,7 +234,7 @@ class InstallCommandTest extends TestCase
         // A container sets these for the running application, and PHPUnit keeps a variable that
         // already exists: unforced, the tests would run against the application's own database.
         // Laravel reads $_SERVER before $_ENV, so both are forced.
-        foreach (['APP_ENV', 'DB_CONNECTION', 'DB_DATABASE', 'QUEUE_CONNECTION', 'SESSION_DRIVER'] as $name) {
+        foreach (['APP_ENV', 'DB_CONNECTION', 'DB_DATABASE', 'DB_URL', 'QUEUE_CONNECTION', 'SESSION_DRIVER'] as $name) {
             $this->assertMatchesRegularExpression('/<env name="'.$name.'" value="[^"]*" force="true"\/>/', $phpunit, $name);
             $this->assertMatchesRegularExpression('/<server name="'.$name.'" value="[^"]*" force="true"\/>/', $phpunit, $name);
         }
@@ -211,6 +263,28 @@ class InstallCommandTest extends TestCase
         ], $composer['scripts']['post-autoload-dump']);
         $this->assertSame('acme/app', $composer['name']);
         $this->assertStringContainsString('"dont-discover": []', $this->read('composer.json'));
+    }
+
+    /** Core's guidance says `composer boost:update` brings the modules' guidelines and skills to the agent. */
+    public function test_it_adds_the_script_that_updates_the_agents_guidance(): void
+    {
+        $this->files->put($this->appPath.'/composer.json', json_encode(['name' => 'acme/app']));
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertSame([
+            '@php artisan modules:boost --ansi',
+            '@php artisan boost:update --discover --no-interaction',
+        ], json_decode($this->read('composer.json'), true)['scripts']['boost:update']);
+    }
+
+    public function test_it_keeps_the_applications_own_boost_update_script(): void
+    {
+        $this->files->put($this->appPath.'/composer.json', json_encode(['name' => 'acme/app', 'scripts' => ['boost:update' => ['@php artisan boost:update']]]));
+
+        $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])->assertSuccessful();
+
+        $this->assertSame(['@php artisan boost:update'], json_decode($this->read('composer.json'), true)['scripts']['boost:update']);
     }
 
     public function test_it_lets_the_application_hold_modules_of_its_own(): void
@@ -405,14 +479,15 @@ class InstallCommandTest extends TestCase
     public function test_it_says_to_set_up_boost_for_the_agent(): void
     {
         $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])
-            ->expectsOutputToContain('php artisan boost:install')
+            ->expectsOutputToContain('php artisan boost:install, then composer boost:update')
             ->assertSuccessful();
     }
 
     public function test_it_says_to_add_the_auth_module(): void
     {
         $this->artisan('saucebase:install', ['framework' => 'vue', '--force' => true])
-            ->expectsOutputToContain('composer require saucebase/auth')
+            ->expectsOutputToContain('php artisan saucebase:module-install auth')
+            ->doesntExpectOutputToContain('composer require saucebase/auth')
             ->assertSuccessful();
     }
 

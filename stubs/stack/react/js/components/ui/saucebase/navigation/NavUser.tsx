@@ -30,6 +30,7 @@ import { Link } from '@inertiajs/react';
 import type { ComponentProps } from 'react';
 import { ChevronsUpDown, UserCircle } from 'lucide-react';
 import NavIcon from './NavIcon';
+import { getBadgeConfig, NavBadge } from './NavItem';
 
 interface NavUserProps {
     user: User;
@@ -37,39 +38,45 @@ interface NavUserProps {
 }
 
 /**
- * A menu entry's destination.
+ * A menu entry's destination, with its icon, title and badge.
  *
- * A fragment-only URL stays a plain anchor. Inertia's `Link` calls
+ * An `external` link is a plain anchor: it leaves the app. So does a fragment-only URL. Inertia's `Link` calls
  * `preventDefault()` and writes history itself, so the browser never fires
  * `hashchange` — and anything listening for a fragment (the settings modal) would
  * never hear the URL change. It also spares a visit to a page we are already on.
  */
 function NavLink({
-    url,
-    icon,
+    item,
     title,
     ...props
 }: ComponentProps<'a'> & {
-    url?: string | null;
-    icon?: string | null;
+    item: MenuItem;
     title: string;
 }) {
+    const url = item.url ?? '#';
+    const target = item.newPage ? '_blank' : undefined;
     const children = (
         <>
             <NavIcon
-                icon={icon}
+                icon={item.icon}
                 className={props.className ? 'text-current' : undefined}
             />
             <span>{title}</span>
+            <NavBadge badge={getBadgeConfig(item)} />
         </>
     );
 
     // Spread what the menu item passes down. `DropdownMenuItem asChild` clones
     // this element to hand it the item's styling and behaviour, and a component
     // that keeps those props to itself renders unstyled.
-    if (url?.startsWith('#')) {
+    if (item.external === true || url.startsWith('#')) {
         return (
-            <a href={url} {...props}>
+            <a
+                href={url}
+                target={target}
+                rel={item.newPage ? 'noopener noreferrer' : undefined}
+                {...props}
+            >
                 {children}
             </a>
         );
@@ -78,7 +85,11 @@ function NavLink({
     // Cast: Inertia types `onClick` against `Element` where the anchor props say
     // `HTMLAnchorElement`. Same event, narrower target.
     return (
-        <Link href={url ?? '#'} {...(props as ComponentProps<typeof Link>)}>
+        <Link
+            href={url}
+            target={target}
+            {...(props as ComponentProps<typeof Link>)}
+        >
             {children}
         </Link>
     );
@@ -224,11 +235,15 @@ export default function NavUser({ user, items }: NavUserProps) {
                                                 <>
                                                     <NavIcon icon={item.icon} />
                                                     <span>{t(item.title)}</span>
+                                                    <NavBadge
+                                                        badge={getBadgeConfig(
+                                                            item,
+                                                        )}
+                                                    />
                                                 </>
                                             ) : (
                                                 <NavLink
-                                                    url={item.url}
-                                                    icon={item.icon}
+                                                    item={item}
                                                     title={t(item.title)}
                                                     className={item.class}
                                                 />

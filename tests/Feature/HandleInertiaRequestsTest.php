@@ -90,6 +90,17 @@ class HandleInertiaRequestsTest extends TestCase
         $this->assertSame(['icon' => 'home'], $breadcrumbs[0]['attributes']);
     }
 
+    /** Route parameters reach the callback by name; a mismatched name is an Error, not a 500. */
+    public function test_a_breadcrumb_callback_that_throws_an_error_falls_back_to_navigation(): void
+    {
+        Exceptions::fake();
+        Breadcrumbs::for('posts.show', fn (Generator $trail, string $slug) => $trail->push('posts.show', '/posts/'.$slug));
+        $route = Route::get('/posts/{post}', fn () => 'ok')->name('posts.show');
+
+        $this->assertSame([], ($this->share('/posts/hello', $route)['breadcrumbs'])());
+        Exceptions::assertReported(\Error::class);
+    }
+
     public function test_breadcrumbs_fall_back_to_navigation_when_the_route_has_none(): void
     {
         Exceptions::fake();

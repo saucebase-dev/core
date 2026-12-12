@@ -21,7 +21,7 @@ class RecipeToModuleCommand extends Command
                             {module? : The name of the module to create}
                             {recipe? : The recipe to create it from, by its folder name (e.g. basic)}
                             {--vendor= : Composer vendor prefix (e.g. saucebase)}
-                            {--type=laravel-module : Composer package type}';
+                            {--type=laravel-module : Composer package type (saucebase-module is for modules Saucebase publishes)}';
 
     protected $description = 'Create starter module from a recipe';
 

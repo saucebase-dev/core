@@ -83,7 +83,7 @@ class HandleInertiaRequests extends Middleware
                     'url' => $crumb->url,
                     'attributes' => $crumb->data ?? [],
                 ])->toArray();
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 report($e);
                 // Fall through to Spatie Navigation on error
             }

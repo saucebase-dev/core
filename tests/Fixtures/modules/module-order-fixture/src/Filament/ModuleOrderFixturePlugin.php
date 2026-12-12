@@ -14,9 +14,4 @@ class ModuleOrderFixturePlugin implements Plugin
     {
         return 'module-order-fixture';
     }
-
-    public function getModuleName(): string
-    {
-        return 'module-order-fixture';
-    }
 }

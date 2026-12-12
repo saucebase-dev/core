@@ -40,6 +40,7 @@ class RecipeCommandTest extends TestCase
 
         // The recipe names core's classes, which move: a stale name breaks every new module.
         $this->assertStringContainsString('use '.ModuleServiceProvider::class.';', $this->read('src/Providers/NotesServiceProvider.php'));
+        // An app's own module, not Saucebase's: saucebase-module is listed from Packagist as a Saucebase module.
         $this->assertStringContainsString('"type": "laravel-module"', $this->read('composer.json'));
         $this->assertStringContainsString('"name": "modules/notes"', $this->read('composer.json'));
         $this->assertSame(['name' => '@modules/notes', 'private' => true, 'type' => 'module'], json_decode($this->read('package.json'), true));
@@ -225,6 +226,68 @@ class RecipeCommandTest extends TestCase
         $this->artisan('saucebase:recipe', ['module' => 'MyNotes', 'recipe' => 'basic'])->assertSuccessful();
 
         $this->assertStringContainsString('module: my-notes', $this->files->get($this->appPath.'/modules/my-notes/.github/workflows/test.yml'));
+    }
+
+    /**
+     * A two-word name is studly in PHP and the folder name everywhere else: the module
+     * registry, Playwright projects and `@modules/` know a module only by its folder.
+     */
+    public function test_a_two_word_name_makes_one_module(): void
+    {
+        $this->installedWith('vue');
+
+        $this->artisan('saucebase:recipe', ['module' => 'release-notes', 'recipe' => 'basic', '--vendor' => 'acme'])->assertSuccessful();
+
+        $module = fn (string $path): string => $this->files->get($this->appPath.'/modules/release-notes/'.$path);
+
+        $composer = json_decode($module('composer.json'), true);
+        $this->assertSame('acme/release-notes', $composer['name']);
+        $this->assertSame('src/', $composer['autoload']['psr-4']['Modules\\ReleaseNotes\\']);
+        $this->assertSame(['Modules\\ReleaseNotes\\Providers\\ReleaseNotesServiceProvider'], $composer['extra']['laravel']['providers']);
+        $this->assertSame('@acme/release-notes', json_decode($module('package.json'), true)['name']);
+
+        $this->assertStringContainsString('class ReleaseNotesServiceProvider', $module('src/Providers/ReleaseNotesServiceProvider.php'));
+        $this->assertStringContainsString("Route::get('release-notes'", $module('routes/web.php'));
+        $this->assertStringContainsString("->name('release-notes.index')", $module('routes/web.php'));
+        $this->assertStringContainsString("->component('ReleaseNotes::Index'", $module('tests/Feature/IndexTest.php'));
+
+        // Core finds the plugin's folders through the registry: no name to restate.
+        $plugin = $module('src/Filament/ReleaseNotesPlugin.php');
+        $this->assertStringContainsString('namespace Modules\\ReleaseNotes\\Filament;', $plugin);
+        $this->assertStringNotContainsString('getModuleName', $plugin);
+
+        $taskfile = $module('Taskfile.yml');
+        $this->assertStringContainsString("--filter='^Modules\\\\ReleaseNotes\\\\Tests'", $taskfile);
+        $this->assertStringContainsString('--project="@release-notes*"', $taskfile);
+        $this->assertStringContainsString('--module=release-notes ', $taskfile);
+        $this->assertStringContainsString('module:generate-types release-notes', $taskfile);
+
+        $this->assertStringContainsString("@modules/release-notes/resources/css/style.css';", $module('resources/js/app.ts'));
+    }
+
+    /** The commented example imports what a module can import: the stack package, not the app. */
+    public function test_the_entry_files_import_navigation_from_the_stack_package(): void
+    {
+        $this->installedWith('vue', contributor: true);
+
+        $this->artisan('saucebase:recipe', ['module' => 'Notes', 'recipe' => 'basic'])->assertSuccessful();
+
+        $this->assertStringContainsString("// import { registerIcon } from '@saucebase/vue/lib/navigation';", $this->read('resources/js/vue/app.ts'));
+        $this->assertStringContainsString("// import { registerIcon } from '@saucebase/react/lib/navigation';", $this->read('resources/js/react/app.tsx'));
+    }
+
+    /** The navigation badge uses a variant the frontend's MenuBadge type accepts. */
+    public function test_the_navigation_badge_uses_a_variant_the_frontend_has(): void
+    {
+        preg_match("/variant\?: ([^;]+);/", $this->files->get(dirname(__DIR__, 2).'/resources/js/types/index.ts'), $type);
+        $variants = array_map(fn (string $variant): string => trim($variant, " '"), explode('|', $type[1]));
+
+        foreach (['basic', 'template'] as $recipe) {
+            $navigation = $this->files->get(dirname(__DIR__, 2)."/stubs/recipes/{$recipe}/routes/navigation.php");
+
+            $this->assertSame(1, preg_match("/'variant' => '([^']+)'/", $navigation, $badge));
+            $this->assertContains($badge[1], $variants, "The {$recipe} recipe");
+        }
     }
 
     public function test_the_temporary_folder_is_removed(): void

@@ -24,7 +24,7 @@ interface NavItemProps {
     item: MenuItem;
 }
 
-function getBadgeConfig(item: MenuItem): MenuBadge | null {
+export function getBadgeConfig(item: MenuItem): MenuBadge | null {
     if (!item.badge) return null;
     return item.badge === true
         ? { content: undefined }
@@ -41,7 +41,7 @@ function isItemActive(item: MenuItem): boolean {
     }
 }
 
-function NavBadge({
+export function NavBadge({
     badge,
     beforeIcon = false,
 }: {

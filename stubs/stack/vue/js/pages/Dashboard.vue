@@ -51,7 +51,7 @@ const title = 'Welcome to Saucebase';
                 </CardHeader>
                 <CardFooter class="relative z-10 flex gap-2">
                     <a
-                        href="https://saucebase-dev.github.io/docs/"
+                        href="https://docs.saucebase.dev/"
                         target="_blank"
                         rel="noopener"
                     >

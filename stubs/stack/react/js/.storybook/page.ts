@@ -107,5 +107,29 @@ export const itemTypes = {
             class: 'bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20 hover:text-yellow-700 dark:hover:text-yellow-400',
         },
     ],
-    user: [],
+    // The user menu draws the same attributes: a badge, a plain link, a new tab.
+    user: [
+        {
+            title: 'Notifications',
+            slug: 'notifications',
+            url: '/notifications',
+            icon: 'documentation',
+            badge: { content: 5 },
+        },
+        {
+            title: 'Help center',
+            slug: 'help',
+            url: '#',
+            icon: 'documentation',
+            external: true,
+            newPage: true,
+        },
+        {
+            title: 'Changelog',
+            slug: 'changelog',
+            url: '/changelog',
+            icon: 'documentation',
+            newPage: true,
+        },
+    ],
 };

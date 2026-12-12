@@ -80,6 +80,7 @@ class InstallCommand extends Command
 
         $files->copyDirectory($stubs.'/app', $this->laravel->basePath());
         $files->copyDirectory(dirname(__DIR__, 3).'/public', $this->laravel->publicPath());
+        $this->removeDefaultRobots($files);
         ServiceProvider::addProviderToBootstrapFile('App\Providers\Filament\AdminPanelProvider');
         $this->callSilently('filament:assets');
         $this->configureComposer($files);
@@ -99,11 +100,24 @@ class InstallCommand extends Command
         $this->components->bulletList([
             'npm install && npm run build',
             'php artisan migrate --seed',
-            'php artisan boost:install (pick your agent: it reads the Saucebase guidelines and skills from there)',
-            'composer require saucebase/auth (sign-in pages: the dashboard and the admin panel need them)',
+            'php artisan boost:install, then composer boost:update (pick your agent: it reads the Saucebase and module guidelines and skills from there)',
+            'php artisan saucebase:module-install auth (sign-in pages: the dashboard and the admin panel need them)',
         ]);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The web server serves a static file before Laravel runs, so Laravel's default
+     * robots.txt would hide core's /robots.txt route. One the application changed stays.
+     */
+    private function removeDefaultRobots(Filesystem $files): void
+    {
+        $path = $this->laravel->publicPath('robots.txt');
+
+        if ($files->exists($path) && trim(str_replace("\r\n", "\n", $files->get($path))) === "User-agent: *\nDisallow:") {
+            $files->delete($path);
+        }
     }
 
     /** Added to the application's own .gitignore, which keeps every line it already has. */
@@ -154,7 +168,8 @@ class InstallCommand extends Command
      *
      * Scripts for what a Composer run can leave stale: a Filament update brings new
      * admin panel assets, and a newly required module arrives without its generated types
-     * or its Boost guidelines and skills.
+     * or its Boost guidelines and skills. Plus `composer boost:update`, which core's
+     * guidance tells agents to run to bring the modules' guidelines and skills in.
      *
      * And the `modules/*` repository, so Composer finds a module the application wrote
      * itself. It is not canonical: a module that came from a registry and was copied
@@ -177,6 +192,11 @@ class InstallCommand extends Command
             '@php artisan module:generate-types --all --no-interaction --ansi',
             '@php artisan modules:boost --ansi',
         ]));
+        // Lists the modules in boost.json, then rewrites the agent's files from it.
+        $composer->scripts->{'boost:update'} ??= [
+            '@php artisan modules:boost --ansi',
+            '@php artisan boost:update --discover --no-interaction',
+        ];
 
         $repositories = (array) ($composer->repositories ?? []);
         $urls = array_column(json_decode((string) json_encode($repositories), true), 'url');

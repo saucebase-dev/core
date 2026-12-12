@@ -81,7 +81,7 @@ export default function Index() {
                                 }
                             />
                             <a
-                                href="https://saucebase-dev.github.io/docs/"
+                                href="https://docs.saucebase.dev/"
                                 className="hover:bg-foreground/80 text-background bg-foreground/90 relative flex items-center gap-2 rounded-full px-8 py-4 text-base font-semibold shadow-[0_5px_0_0_color-mix(in_oklch,var(--color-foreground)_85%,black)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_9px_0_0_color-mix(in_oklch,var(--color-foreground)_85%,black)]"
                             >
                                 <BookOpen

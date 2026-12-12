@@ -3,16 +3,17 @@
 namespace Saucebase\Core\Filament;
 
 use Filament\Panel;
+use InterNACHI\Modular\Support\ModuleRegistry;
 
 trait ModulePlugin
 {
-    abstract public function getModuleName(): string;
-
     public function register(Panel $panel): void
     {
-        // Build base paths and namespaces
-        $appPath = module_path($this->getModuleName(), 'src');
-        $baseNamespace = 'Modules\\'.$this->getModuleName();
+        // Read from the module's own composer.json: a folder (release-notes) and its
+        // namespace (ReleaseNotes) can't be derived from one name by changing its case.
+        $module = app(ModuleRegistry::class)->moduleForClass(static::class);
+        $appPath = $module->path('src');
+        $baseNamespace = rtrim($module->namespace(), '\\');
 
         $useClusters = config('filament.modules.clusters.enabled', false);
 

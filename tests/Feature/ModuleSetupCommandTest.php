@@ -45,6 +45,21 @@ class ModuleSetupCommandTest extends TestCase
         $this->assertSame('path', InstallFixtureCommand::$mode, 'Its options are passed on.');
     }
 
+    public function test_the_module_public_assets_are_published(): void
+    {
+        Process::fake();
+        $published = public_path('modules/module-test-fixture');
+        (new Filesystem)->deleteDirectory($published);
+
+        try {
+            $this->artisan('saucebase:module-setup', ['modules' => ['module-test-fixture']])->assertSuccessful();
+
+            $this->assertFileExists($published.'/module-test-fixture.css');
+        } finally {
+            (new Filesystem)->deleteDirectory($published);
+        }
+    }
+
     public function test_a_patch_already_in_place_is_skipped(): void
     {
         Process::fake();

@@ -107,8 +107,17 @@ use Saucebase\Breadcrumbs\Generator as Trail;
 
 Breadcrumbs::for('roadmap.index', function (Trail $trail) {
     $trail->parent('dashboard');
-    $trail->push(__('Roadmap'), route('roadmap.index'));
+    $trail->push('roadmap', route('roadmap.index'));
 });
+```
+
+Push a translation key, not a translated title: core prefixes it with `breadcrumbs.` and the layout
+translates it. Put the label in the module's `lang/en/breadcrumbs.php`:
+
+```php
+return [
+    'roadmap' => 'Roadmap',
+];
 ```
 
 ## Settings Modal Sections

@@ -56,8 +56,6 @@ class FeaturePlugin implements Plugin
 {
     use ModulePlugin;
 
-    public function getModuleName(): string { return 'Feature'; }
-
     public function getId(): string { return 'feature'; }
 
     public function boot(Panel $panel): void
@@ -67,7 +65,7 @@ class FeaturePlugin implements Plugin
 }
 ```
 
-The `ModulePlugin` trait discovers Pages, Resources and Widgets under `src/Filament/`, and Livewire components under `src/Livewire/`.
+The `ModulePlugin` trait discovers Pages, Resources and Widgets under `src/Filament/`, and Livewire components under `src/Livewire/`. It reads the folder and namespace from the module's `composer.json`, so the plugin doesn't restate the module's name.
 
 ### Dashboard widgets
 

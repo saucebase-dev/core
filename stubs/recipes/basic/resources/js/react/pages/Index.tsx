@@ -42,7 +42,7 @@ export default function Index() {
                     <CardFooter className="relative z-10 flex gap-2">
                         <Button variant="secondary" asChild>
                             <a
-                                href="https://saucebase-dev.github.io/docs/"
+                                href="https://docs.saucebase.dev/"
                                 target="_blank"
                                 rel="noopener"
                             >

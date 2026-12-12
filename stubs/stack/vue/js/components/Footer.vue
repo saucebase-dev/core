@@ -38,7 +38,7 @@ const nameStyle = computed(() => ({
                         {{ $t('GitHub') }}
                     </a>
                     <a
-                        href="https://saucebase-dev.github.io/docs/"
+                        href="https://docs.saucebase.dev/"
                         class="hover:text-foreground"
                     >
                         {{ $t('Documentation') }}
