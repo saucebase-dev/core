@@ -6,7 +6,8 @@
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=saucebase-dev_core&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=saucebase-dev_core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Documentation](https://docs.saucebase.dev/)** · **[Guide for AI agents](https://docs.saucebase.dev/for-agents.md)**
+> [!TIP]
+> **Full documentation:** [docs.saucebase.dev](https://docs.saucebase.dev/) · **Guide for AI agents:** [for-agents.md](https://docs.saucebase.dev/for-agents.md)
 
 The Laravel package every [Saucebase](https://github.com/saucebase-dev/saucebase) app runs on. Saucebase is the AI-ready Laravel SaaS kit: a Vue or React app with an admin panel, built from modules you add as you need them.
 
@@ -41,7 +42,7 @@ Core is the part every app shares. It installs the starter UI into your app, loa
 
 **Site settings** in the admin panel: general, SEO and localization. Roles and permissions come from spatie/laravel-permission.
 
-**Guidelines for AI agents.** Core and every module ship [Laravel Boost](https://github.com/laravel/boost) guidelines and skills. `modules:boost` registers them, so Claude Code, Cursor or any coding agent reads how each part works before it writes code.
+**Guidelines for AI agents.** Core and every module ship [Laravel Boost](https://github.com/laravel/boost) guidelines and skills. Run `boost:install`, `modules:boost`, then `boost:update`, and Claude Code, Cursor or any coding agent reads how each part works before it writes code. See [AI agents](https://docs.saucebase.dev/core/ai-agents/).
 
 ## Install
 
@@ -62,7 +63,11 @@ npm install && npm run build
 php artisan migrate --seed
 ```
 
-`saucebase:install` copies the starter UI and a few files into the app, which owns them from then on. It asks before replacing files unless you pass `--force`.
+`saucebase:install` copies the starter UI and a few files into the app, which owns them from then on. It asks before replacing files unless you pass `--force`. Then add modules, starting with auth for the sign-in pages:
+
+```bash
+php artisan saucebase:module-install auth
+```
 
 ### With an AI agent
 
@@ -85,10 +90,12 @@ Tell me if any step fails.
 | `saucebase:install {vue\|react}` | Installs the starter UI into the app |
 | `saucebase:module-install <module>` | Adds a module and sets it up |
 | `saucebase:module-setup` | Applies patches, migrates and seeds installed modules |
-| `saucebase:recipe <name>` | Creates a new module from a recipe |
+| `saucebase:recipe [module] [recipe]` | Creates a new module (recipe `basic`) or template (recipe `template`) |
 | `modules:seed --state=<state>` | Seeds the installed modules, such as their demo data |
+| `modules:demo-accounts` | Lists the demo accounts a state creates |
 | `modules:boost` | Registers the modules' AI guidelines and skills with Laravel Boost |
-| `saucebase:template-install <template>` | Installs a template: an app built from modules, with its own pages |
+| `saucebase:template-install <template>` | Installs a template into a new app: an app built from modules, with its own pages |
+| `saucebase:template-capture [files...]` | Copies app files into the template you are building |
 
 ## Modules
 
@@ -110,7 +117,3 @@ Work on core from the [contributor workspace](https://github.com/saucebase-dev/s
 ## License
 
 MIT.
-
----
-
-The documentation is being updated for v3.
