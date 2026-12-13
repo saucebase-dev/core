@@ -50,6 +50,11 @@ on:
                 type: string
                 default: ''
                 description: 'Shell run in the app before the E2E server starts, with the variant name in $E2E_VARIANT'
+            e2e_specs_per_shard:
+                required: false
+                type: number
+                default: 20
+                description: 'E2E spec files per job. A module with more runs them in shards, each a job of its own. Lower it for a faster PR at the cost of more jobs.'
         secrets:
             APP_ID:
                 required: false
@@ -80,13 +85,16 @@ jobs:
               run: |
                   fw=$(jq -c '.extra.saucebase.frameworks // ["vue"]' module-src/composer.json 2>/dev/null || echo '["vue"]')
                   echo "matrix=$fw" >> $GITHUB_OUTPUT
-            # A module with more than ten spec files runs its E2E tests in shards of about ten,
-            # each a job of its own, so a large module does not set the pace.
+            # A module with more spec files than e2e_specs_per_shard runs its E2E tests in
+            # shards, each a job of its own. Each job costs its own setup, so the default is high.
             - name: Split the E2E specs into shards
               id: shards
+              env:
+                  PER_SHARD: ${{ inputs.e2e_specs_per_shard }}
               run: |
                   specs=$(find module-src/tests/e2e -name '*.spec.ts' 2>/dev/null | wc -l)
-                  total=$(( specs > 10 ? (specs + 9) / 10 : 1 ))
+                  total=$(( (specs + PER_SHARD - 1) / PER_SHARD ))
+                  total=$(( total > 0 ? total : 1 ))
                   echo "total=$total" >> "$GITHUB_OUTPUT"
                   echo "shards=$(jq -cn --argjson n "$total" '[range(1; $n + 1)]')" >> "$GITHUB_OUTPUT"
 
