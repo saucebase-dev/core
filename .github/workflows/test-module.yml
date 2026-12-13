@@ -68,6 +68,8 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             matrix: ${{ steps.read.outputs.matrix }}
+            shards: ${{ steps.shards.outputs.shards }}
+            shard_total: ${{ steps.shards.outputs.total }}
         steps:
             - name: Checkout module
               uses: actions/checkout@v7
@@ -78,6 +80,15 @@ jobs:
               run: |
                   fw=$(jq -c '.extra.saucebase.frameworks // ["vue"]' module-src/composer.json 2>/dev/null || echo '["vue"]')
                   echo "matrix=$fw" >> $GITHUB_OUTPUT
+            # A module with more than ten spec files runs its E2E tests in shards of about ten,
+            # each a job of its own, so a large module does not set the pace.
+            - name: Split the E2E specs into shards
+              id: shards
+              run: |
+                  specs=$(find module-src/tests/e2e -name '*.spec.ts' 2>/dev/null | wc -l)
+                  total=$(( specs > 10 ? (specs + 9) / 10 : 1 ))
+                  echo "total=$total" >> "$GITHUB_OUTPUT"
+                  echo "shards=$(jq -cn --argjson n "$total" '[range(1; $n + 1)]')" >> "$GITHUB_OUTPUT"
 
     phpunit:
         needs: detect-frameworks
@@ -166,9 +177,11 @@ jobs:
             matrix:
                 framework: ${{ fromJSON(needs.detect-frameworks.outputs.matrix) }}
                 variant: ${{ fromJSON(inputs.e2e_variants) }}
-        name: E2E ${{ inputs.module }} (${{ matrix.framework }}${{ matrix.variant != '' && format(', {0}', matrix.variant) || '' }})
+                shard: ${{ fromJSON(needs.detect-frameworks.outputs.shards) }}
+        name: E2E ${{ inputs.module }} (${{ matrix.framework }}${{ matrix.variant != '' && format(', {0}', matrix.variant) || '' }}${{ needs.detect-frameworks.outputs.shard_total != '1' && format(', {0}/{1}', matrix.shard, needs.detect-frameworks.outputs.shard_total) || '' }})
         env:
             SERVE_PORT: ${{ inputs.serve_port }}
+            SHARD: ${{ matrix.shard }}/${{ needs.detect-frameworks.outputs.shard_total }}
 
         steps:
             - name: Download the application
@@ -197,6 +210,19 @@ jobs:
               working-directory: app
               run: npm ci --ignore-scripts
 
+            # The browsers, per Playwright version: a download under load is what times out.
+            - name: Read the Playwright version
+              id: playwright
+              working-directory: app
+              run: echo "version=$(./node_modules/.bin/playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+            - name: Cache Playwright's browsers
+              uses: actions/cache@v6
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+            # A no-op when the cache had the browsers.
             - name: Install Playwright
               working-directory: app
               # No --with-deps: the runner image has Chromium's libraries. It only added fonts and upgrades,
@@ -231,12 +257,12 @@ jobs:
               working-directory: app
               env:
                   MODULE: ${{ inputs.module }}
-              run: ./node_modules/.bin/playwright test "modules/$MODULE/tests/e2e" --max-failures=2
+              run: ./node_modules/.bin/playwright test "modules/$MODULE/tests/e2e" --max-failures=2 --shard="$SHARD"
 
             - name: Upload Playwright report
               if: failure()
               uses: actions/upload-artifact@v7
               with:
-                  name: playwright-report-${{ inputs.module }}-${{ matrix.framework }}${{ inputs.artifact_suffix }}${{ matrix.variant != '' && format('-{0}', matrix.variant) || '' }}
+                  name: playwright-report-${{ inputs.module }}-${{ matrix.framework }}${{ inputs.artifact_suffix }}${{ matrix.variant != '' && format('-{0}', matrix.variant) || '' }}${{ needs.detect-frameworks.outputs.shard_total != '1' && format('-{0}', matrix.shard) || '' }}
                   path: app/playwright-report/
                   retention-days: 7
