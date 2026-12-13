@@ -53,7 +53,7 @@ on:
             e2e_specs_per_shard:
                 required: false
                 type: number
-                default: 20
+                default: 18
                 description: 'E2E spec files per job. A module with more runs them in shards, each a job of its own. Lower it for a faster PR at the cost of more jobs.'
         secrets:
             APP_ID:
