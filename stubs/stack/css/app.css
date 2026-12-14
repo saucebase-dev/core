@@ -38,6 +38,28 @@
         format('woff2-variations');
 }
 
+/* Stand-ins for the moment before a web font arrives: a system font scaled to the
+   web font's width and height, so the text doesn't move when the real one swaps in.
+   The numbers are measured in the browser against the fonts above; measure again
+   if a font changes. Where the system font is missing, the next family is used. */
+@font-face {
+    font-family: 'Outfit Fallback';
+    src: local('Arial');
+    size-adjust: 98%;
+    ascent-override: 102%;
+    descent-override: 26.5%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Source Serif 4 Fallback';
+    src: local('Georgia');
+    size-adjust: 106.4%;
+    ascent-override: 97.7%;
+    descent-override: 32%;
+    line-gap-override: 0%;
+}
+
 @custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
 
 @layer base {
