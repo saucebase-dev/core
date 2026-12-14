@@ -22,7 +22,8 @@ const BADGE_SOON = {
 
 const NEW_BADGE = {
     label: 'NEW',
-    class: 'border-emerald-600 bg-emerald-600 text-background',
+    // Fixed colours, not theme tokens: white on emerald-700 is 5.4:1 in every theme.
+    class: 'border-emerald-700 bg-emerald-700 text-white',
 } as const;
 
 const BADGE_ADDED = {

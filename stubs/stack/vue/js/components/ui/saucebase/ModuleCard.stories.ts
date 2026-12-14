@@ -34,6 +34,12 @@ export const Available = meta.story({
 /** A new module, with its badge. */
 export const New = meta.story({ args: { module: themes } });
 
+/** A new module, in the dark theme: the badge's colours are fixed, so they pass in any theme. */
+export const NewDark = meta.story({
+    args: { module: themes },
+    globals: { theme: 'dark' },
+});
+
 /**
  * Coming soon: no docs yet. Dashed, with a dimmed icon and a muted name, but its text
  * stays readable: only the icon is faded, never the words.
