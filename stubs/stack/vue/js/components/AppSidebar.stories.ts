@@ -89,6 +89,12 @@ export const AllItemTypes = meta.story({
     },
 });
 
+/** The same items in the dark theme, where the Admin link has its own colours. */
+export const AllItemTypesDark = meta.story({
+    parameters: { inertia: { navigation: itemTypes, auth: { user } } },
+    globals: { theme: 'dark' },
+});
+
 /** A guest: no user menu. */
 export const SignedOut = meta.story({
     parameters: { inertia: { navigation, auth: { user: null } } },
