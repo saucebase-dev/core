@@ -22,7 +22,7 @@ export function ModuleCard({
         <div
             data-card
             data-testid={`module-card-${module.id}`}
-            className={`relative cursor-pointer transition-opacity duration-200 select-none hover:opacity-100! ${!module.href ? 'opacity-50' : ''} ${moduleClass ?? ''}`}
+            className={`relative cursor-pointer transition-opacity duration-200 select-none hover:opacity-100! ${moduleClass ?? ''}`}
             style={
                 {
                     '--mod-color': `var(${module.color})`,
@@ -71,9 +71,9 @@ export function ModuleCard({
                             </>
                         )}
 
-                        {/* Floating icon */}
+                        {/* Floating icon. Without docs yet, only the icon fades: text keeps its contrast. */}
                         <div
-                            className="bounce absolute -top-2 left-1/2 z-10 -ml-5 flex size-14 shrink-0 items-center justify-center rounded-full shadow-[-2px_2px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)] transition-all duration-200 group-hover/card:translate-x-1.5 group-hover/card:-translate-y-1.5 group-hover/card:shadow-[-5px_5px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)]"
+                            className={`bounce absolute -top-2 left-1/2 z-10 -ml-5 flex size-14 shrink-0 items-center justify-center rounded-full shadow-[-2px_2px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)] transition-all duration-200 group-hover/card:translate-x-1.5 group-hover/card:-translate-y-1.5 group-hover/card:opacity-100 group-hover/card:shadow-[-5px_5px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)] ${!module.href ? 'opacity-50' : ''}`}
                             style={{
                                 background: `var(${module.color})`,
                                 animationDelay: `calc(${cardDelay} + 280ms)`,
@@ -98,7 +98,7 @@ export function ModuleCard({
                         {/* The button stretches over the whole card, so the card is one native control. */}
                         <button
                             type="button"
-                            className="text-foreground focus-visible:after:ring-ring mt-6 cursor-pointer text-center text-base leading-tight font-semibold outline-none after:absolute after:inset-x-0 after:-top-2 after:bottom-0 after:z-20 after:rounded-xl focus-visible:after:ring-2"
+                            className={`focus-visible:after:ring-ring mt-6 cursor-pointer text-center text-base leading-tight font-semibold outline-none after:absolute after:inset-x-0 after:-top-2 after:bottom-0 after:z-20 after:rounded-xl focus-visible:after:ring-2 ${module.href ? 'text-foreground' : 'text-muted-foreground'}`}
                             onClick={() => onSelect(module)}
                         >
                             {t(module.title)}

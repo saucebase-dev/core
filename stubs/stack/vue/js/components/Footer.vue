@@ -61,10 +61,12 @@ const nameStyle = computed(() => ({
                 </div>
             </div>
         </div>
+        <!-- Decoration: inert takes it out of the accessibility tree and contrast checks. -->
         <div class="w-full font-mono">
             <p
                 class="text-center leading-[1.3] font-black -tracking-widest whitespace-nowrap select-none [text-box:trim-end_text_alphabetic]"
                 :style="nameStyle"
+                inert
                 data-testid="footer-watermark"
             >
                 <span class="text-foreground/10 inline-block pr-[0.1em]">

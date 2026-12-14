@@ -10,7 +10,7 @@ const emit = defineEmits<{ select: [module: Module] }>();
         data-card
         :data-testid="`module-card-${module.id}`"
         class="relative cursor-pointer transition-opacity duration-200 select-none hover:opacity-100!"
-        :class="[!module.href ? 'opacity-50' : '', moduleClass]"
+        :class="moduleClass"
         :style="{
             '--mod-color': `var(${module.color})`,
             '--card-delay': `${400 + index * 150}ms`,
@@ -66,9 +66,10 @@ const emit = defineEmits<{ select: [module: Module] }>();
                         </div>
                     </template>
 
-                    <!-- Floating icon -->
+                    <!-- Floating icon. Without docs yet, only the icon fades: text keeps its contrast. -->
                     <div
-                        class="bounce absolute -top-2 left-1/2 z-10 -ml-5 flex size-14 shrink-0 items-center justify-center rounded-full shadow-[-2px_2px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)] transition-all duration-200 group-hover/card:translate-x-1.5 group-hover/card:-translate-y-1.5 group-hover/card:shadow-[-5px_5px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)]"
+                        class="bounce absolute -top-2 left-1/2 z-10 -ml-5 flex size-14 shrink-0 items-center justify-center rounded-full shadow-[-2px_2px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)] transition-all duration-200 group-hover/card:translate-x-1.5 group-hover/card:-translate-y-1.5 group-hover/card:opacity-100 group-hover/card:shadow-[-5px_5px_0_0_color-mix(in_oklch,var(--mod-color)_85%,black)]"
+                        :class="!module.href ? 'opacity-50' : ''"
                         :style="{
                             background: `var(${module.color})`,
                             animationDelay: 'calc(var(--card-delay) + 280ms)',
@@ -98,7 +99,12 @@ const emit = defineEmits<{ select: [module: Module] }>();
                     <!-- The button stretches over the whole card, so the card is one native control. -->
                     <button
                         type="button"
-                        class="text-foreground focus-visible:after:ring-ring mt-6 cursor-pointer text-center text-base leading-tight font-semibold outline-none after:absolute after:inset-x-0 after:-top-2 after:bottom-0 after:z-20 after:rounded-xl focus-visible:after:ring-2"
+                        class="focus-visible:after:ring-ring mt-6 cursor-pointer text-center text-base leading-tight font-semibold outline-none after:absolute after:inset-x-0 after:-top-2 after:bottom-0 after:z-20 after:rounded-xl focus-visible:after:ring-2"
+                        :class="
+                            module.href
+                                ? 'text-foreground'
+                                : 'text-muted-foreground'
+                        "
                         @click="emit('select', module)"
                     >
                         {{ module.title() }}

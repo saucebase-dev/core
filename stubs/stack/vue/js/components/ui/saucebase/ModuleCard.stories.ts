@@ -34,8 +34,23 @@ export const Available = meta.story({
 /** A new module, with its badge. */
 export const New = meta.story({ args: { module: themes } });
 
-/** Coming soon: dimmed, dashed, no docs yet. */
-export const ComingSoon = meta.story({ args: { module: tenancy } });
+/**
+ * Coming soon: no docs yet. Dashed, with a dimmed icon and a muted name, but its text
+ * stays readable: only the icon is faded, never the words.
+ */
+export const ComingSoon = meta.story({
+    args: { module: tenancy },
+    play: async ({ canvas }) => {
+        const card = canvas.getByTestId('module-card-tenancy');
+        await expect(getComputedStyle(card).opacity).toBe('1');
+    },
+});
+
+/** Coming soon, in the dark theme. */
+export const ComingSoonDark = meta.story({
+    args: { module: tenancy },
+    globals: { theme: 'dark' },
+});
 
 /** The card that invites the user to build their own module. */
 export const YourModule = meta.story({ args: { module: custom } });

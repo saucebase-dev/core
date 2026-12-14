@@ -29,6 +29,11 @@ export const Default = meta.story({
         await expect(
             canvas.getByRole('link', { name: 'Privacy' }),
         ).toBeVisible();
+        // The watermark is decoration: inert, so screen readers and the contrast
+        // check skip it (axe checks aria-hidden text too).
+        await expect(canvas.getByTestId('footer-watermark')).toHaveAttribute(
+            'inert',
+        );
     },
 });
 
