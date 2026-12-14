@@ -69,7 +69,7 @@
 .dark {
     --background: oklch(0.2598 0.0306 262.6666);
     --foreground: oklch(0.9219 0 0);
-    --card: oklch(0.3106 0.0301 268.6365);
+    --card: oklch(0.2850 0.0301 268.6365);
     --card-foreground: oklch(0.9219 0 0);
     --popover: oklch(0.29 0.0249 268.3986);
     --popover-foreground: oklch(0.9219 0 0);
@@ -78,10 +78,10 @@
     --secondary: oklch(0.75 0.1563 184.617);
     --secondary-foreground: oklch(0.16 0 0);
     --muted: oklch(0.3095 0.0266 266.7132);
-    --muted-foreground: oklch(0.7155 0 0);
+    --muted-foreground: oklch(0.7905 0 0);
     --accent: oklch(0.338 0.0589 267.5867);
     --accent-foreground: oklch(0.8823 0.0571 254.1284);
-    --destructive: oklch(0.6643 0.2078 25.3313);
+    --destructive: oklch(0.7550 0.1378 25.3313);
     --destructive-foreground: oklch(0.2598 0.0306 262.6666);
     --border: oklch(0.3843 0.0301 269.7337);
     --input: oklch(0.5443 0.0301 269.7337);
