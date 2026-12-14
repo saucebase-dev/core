@@ -5,7 +5,7 @@ import {
     SidebarProvider,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import AppSidebar from './AppSidebar.vue';
 
 /**
@@ -56,6 +56,11 @@ export default meta;
 /** What core gives a signed-in user: no module items, no Admin link. */
 export const SignedIn = meta.story({
     play: async ({ canvas }) => {
+        // The brand link is named by the logo's alt, read once: the other theme's
+        // artwork and the collapsed icon are hidden.
+        await expect(
+            within(canvas.getByTestId('app-brand')).getByRole('link'),
+        ).toHaveAccessibleName('Saucebase');
         await expect(
             canvas.getByRole('link', { name: /Welcome/ }),
         ).toHaveAttribute('data-active', 'true');
