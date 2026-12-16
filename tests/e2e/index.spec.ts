@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '@e2e/fixtures';
 import { expectInertiaPageDataEmbedded } from './helpers/ssr';
 
 test.describe('Landing page', () => {
@@ -118,13 +118,17 @@ test.describe('Modules', () => {
 
     test('an installed module shows the commands that update it', async ({
         page,
+        laravel,
     }) => {
+        // A new app has no modules: the page is told it has the blog.
+        await laravel.registerBootFunction(
+            'Tests\\Support\\InstalledModuleSupport::blog',
+        );
         await page.route('**/v1.json', (route) =>
             route.fulfill({ json: catalog }),
         );
         await page.goto('/');
 
-        // The test app installs the blog.
         await page.getByTestId('module-card-blog').click();
 
         const dialog = page.getByRole('dialog', { name: 'Blog' });
