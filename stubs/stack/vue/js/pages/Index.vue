@@ -1,98 +1,197 @@
 <script setup lang="ts">
 import SiteLayout from '@/layouts/SiteLayout.vue';
 import GlobalComponents from '@/components/GlobalComponents.vue';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
+    customModule,
     ModuleCard,
     ModuleModal,
+    ModuleScene,
+    RotatingWord,
     useModuleList,
 } from '@/components/ui/saucebase';
 import { useSettings } from '@saucebase/vue/composables/useSettings';
-import { BookOpen } from '@lucide/vue';
-import { ref } from 'vue';
+import { BookOpen, Pause, Play } from '@lucide/vue';
+import { trans } from 'laravel-vue-i18n';
+import { computed, ref } from 'vue';
 
-import type { Module } from '@/components/ui/saucebase';
+import type { Module, SceneSlot } from '@/components/ui/saucebase';
 
 const settings = useSettings();
-const modules = useModuleList();
+// The site's modules, read in the browser; your own module's card comes first.
+const { modules, failed } = useModuleList();
+const custom = customModule();
 const selectedMod = ref<Module | null>(null);
+
+// The modules round the hub in the hero: the site's first eight. The bulb in the middle is the user's own idea.
+const slots = computed<SceneSlot[]>(() =>
+    (modules.value ?? []).slice(0, 8).map((module) => ({
+        id: module.id,
+        name: module.title,
+        icon: module.icon,
+    })),
+);
+// The verbs the headline goes through. Short, and about as wide as each other.
+const verbs = computed(() =>
+    ['build', 'ship', 'launch', 'design', 'sell', 'create'].map((verb) =>
+        trans(verb),
+    ),
+);
+const paused = ref(false);
 </script>
 
 <template>
     <SiteLayout :title="settings.general.site_tagline ?? undefined">
-        <main class="mx-auto w-full">
+        <main class="w-full">
             <GlobalComponents position="home::content.before" />
-            <div
-                class="relative overflow-hidden mask-t-from-95% mask-b-from-95% px-6 md:mask-r-from-95% md:mask-l-from-95% md:px-16 lg:px-8"
+
+            <!-- The hero: the question on the left, the modules round the user's idea behind it. -->
+            <section class="overflow-x-clip" data-testid="home-hero">
+                <div
+                    class="relative mx-auto flex w-full max-w-7xl flex-col px-6 pt-16 pb-20 md:px-8 lg:min-h-[38rem] lg:justify-center lg:py-24"
+                >
+                    <!-- The floor fills the section, clipped to it, and fades out towards the top, the left and the bottom. -->
+                    <div
+                        class="relative order-last -mx-6 mt-10 h-96 overflow-hidden [mask-image:radial-gradient(closest-side,black_60%,transparent)] md:-mx-8 lg:absolute lg:inset-0 lg:order-none lg:m-0 lg:h-auto lg:[mask-image:linear-gradient(to_right,transparent_4%,black_62%),linear-gradient(to_bottom,transparent_6%,black_42%),linear-gradient(to_top,transparent_2%,black_24%)] lg:[mask-composite:intersect]"
+                    >
+                        <ModuleScene
+                            :slots="slots"
+                            :paused="paused"
+                            class="absolute top-1/2 left-1/2 w-[26rem] -translate-1/2 lg:left-[71%] lg:w-[40rem]"
+                            test-id="home-hero-figure"
+                            @round="(rounds) => rounds === 3 && (paused = true)"
+                        />
+                    </div>
+                    <Button
+                        variant="outline"
+                        size="icon-sm"
+                        class="absolute right-6 bottom-6 z-10 md:right-8"
+                        :aria-label="$t('Pause the animation')"
+                        :aria-pressed="paused"
+                        data-testid="home-hero-pause"
+                        @click="paused = !paused"
+                    >
+                        <Play v-if="paused" aria-hidden="true" />
+                        <Pause v-else aria-hidden="true" />
+                    </Button>
+
+                    <div class="relative z-10 flex max-w-xl min-w-0 flex-col">
+                        <!-- Three lines set as one block: the question, the verb that changes, and the day, bigger and in the serif. -->
+                        <h1
+                            class="text-[2.1875rem] leading-[1.05] font-medium tracking-[-0.04em] lg:text-[2.5rem]"
+                        >
+                            <span class="block">{{
+                                $t('What are you going')
+                            }}</span>
+                            <span class="block text-[1.86em] leading-[1.1]">
+                                {{ $t('to') }}
+                                <RotatingWord
+                                    :words="verbs"
+                                    :paused="paused"
+                                    class="text-link"
+                                />
+                            </span>
+                            <span
+                                class="mt-1 block w-fit font-serif text-[2.65em] leading-[0.95] tracking-[-0.03em] italic"
+                            >
+                                {{ $t('today?') }}
+                            </span>
+                        </h1>
+                        <p
+                            class="text-muted-foreground mt-6 max-w-[40ch] text-[1.328rem] leading-normal font-medium tracking-[-0.025em]"
+                        >
+                            <span class="text-foreground">{{
+                                $t('Your foundation is ready.')
+                            }}</span>
+                            {{
+                                $t(
+                                    'Add the modules you need, and build the rest.',
+                                )
+                            }}
+                        </p>
+                        <div class="mt-12 flex flex-wrap items-center gap-3">
+                            <Button size="lg" as-child>
+                                <a
+                                    href="https://docs.saucebase.dev/"
+                                    data-testid="home-read-docs"
+                                >
+                                    <BookOpen aria-hidden="true" />
+                                    {{ $t('Read the docs') }}
+                                </a>
+                            </Button>
+                            <Button size="lg" variant="outline" as-child>
+                                <a
+                                    href="https://github.com/saucebase-dev/saucebase"
+                                    data-testid="home-view-github"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="currentColor"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.3-3.1-.2-.4-.6-1.6 0-3.2 0 0 1-.3 3.4 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.3v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"
+                                        />
+                                    </svg>
+                                    {{ $t('View on GitHub') }}
+                                </a>
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- The modules: the installed ones marked, a click opens a module's details. -->
+            <section
+                class="mx-auto w-full max-w-7xl px-6 pb-24 md:px-8"
+                data-testid="home-modules"
             >
-                <div class="mt-6 pt-24 pb-12">
-                    <h1
-                        class="text-foreground/80 dark:text-muted-foreground text-center text-4xl font-bold [text-shadow:0_4px_25px_color-mix(in_oklch,var(--color-primary)_15%,var(--color-background))] md:text-5xl"
-                    >
-                        {{ $t('Your foundation is ready!') }}
-                    </h1>
-                    <h2
-                        class="text-secondary mt-1 text-center text-5xl font-bold md:text-7xl"
-                    >
-                        {{ $t("Let's get started") }}
+                <div class="mb-6 flex flex-col gap-1">
+                    <h2 class="text-2xl font-semibold tracking-[-0.02em]">
+                        {{ $t('Modules') }}
                     </h2>
-                    <p
-                        class="text-muted-foreground mt-3 text-center text-xl tracking-tighter md:text-3xl"
-                    >
+                    <p class="text-muted-foreground">
                         {{
-                            $t('Your recipe first. Modules for everything else')
+                            $t(
+                                'Pick one to see what it adds and how to install it.',
+                            )
                         }}
                     </p>
                 </div>
-                <!-- Module cards — grid is transformed as one unit for correct alignment -->
                 <div
-                    class="relative z-10 mx-auto grid max-w-6xl grid-cols-1 gap-8 gap-y-2 px-6 pt-8 pb-16 font-mono has-[[data-card]:hover]:*:data-card:opacity-40 sm:grid-cols-2 sm:px-10 lg:grid-cols-3 lg:px-20 xl:grid-cols-4"
+                    class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                 >
                     <ModuleCard
-                        v-for="(mod, index) in modules"
+                        v-for="(mod, index) in [custom, ...(modules ?? [])]"
                         :key="mod.id"
                         :module="mod"
                         :index="index"
-                        module-class="rotate-[-5deg] skew-x-10"
                         @select="selectedMod = $event"
                     />
-                </div>
-
-                <!-- Light mode pattern -->
-                <div
-                    class="absolute inset-0 -top-10 -right-20 -bottom-10 -left-20 -z-1 overflow-hidden md:rotate-[-5deg] md:skew-x-10 dark:hidden"
-                    style="
-                        background-size: 24px;
-                        background-position: top left;
-                        background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 32 32%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cg opacity=%22.4%22 fill=%22%23011E32%22 fill-opacity=%22.24%22%3E%3Cpath fill-rule=%22evenodd%22 clip-rule=%22evenodd%22 d=%22M0 .5V6h.5V.5H6V0H0v.5ZM.5 32H0v-6h.5v5.5H6v.5H.5ZM32 0v6h-.5V.5H26V0h6Zm0 31.5V26h-.5v5.5H26v.5h6v-.5Z%22/%3E%3Cpath opacity=%22.6%22 d=%22M19 0v.5h-6V0zM19 31.5v.5h-6v-.5zM32 19h-.5v-6h.5zM.5 19H0v-6h.5z%22/%3E%3C/g%3E%3C/svg%3E');
-                    "
-                />
-                <!-- Dark mode pattern -->
-                <div
-                    class="absolute inset-0 -top-10 -right-20 -bottom-10 -left-20 -z-1 hidden overflow-hidden md:rotate-[-5deg] md:skew-x-10 dark:block"
-                    style="
-                        background-size: 24px;
-                        background-position: top left;
-                        background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 32 32%22 fill=%22none%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cg opacity=%22.5%22 fill=%22%23ffffff%22 fill-opacity=%22.15%22%3E%3Cpath fill-rule=%22evenodd%22 clip-rule=%22evenodd%22 d=%22M0 .5V6h.5V.5H6V0H0v.5ZM.5 32H0v-6h.5v5.5H6v.5H.5ZM32 0v6h-.5V.5H26V0h6Zm0 31.5V26h-.5v5.5H26v.5h6v-.5Z%22/%3E%3Cpath opacity=%22.6%22 d=%22M19 0v.5h-6V0zM19 31.5v.5h-6v-.5zM32 19h-.5v-6h.5zM.5 19H0v-6h.5z%22/%3E%3C/g%3E%3C/svg%3E');
-                    "
-                />
-
-                <div class="my-8 mb-36 flex justify-center">
-                    <div class="relative inline-flex">
-                        <!-- Stripe layer behind docs button -->
-                        <div
-                            class="stripe absolute inset-0 translate-y-3 rounded-full"
-                            :style="{ '--mod-color': 'var(--foreground)' }"
+                    <!-- Room for the site's modules while they arrive, so the page doesn't jump. -->
+                    <template v-if="!modules && !failed">
+                        <Skeleton
+                            v-for="n in 7"
+                            :key="n"
+                            class="h-[9.5rem] rounded-xl"
                         />
-                        <a
-                            href="https://docs.saucebase.dev/"
-                            class="hover:bg-foreground/80 text-background bg-foreground/90 relative flex items-center gap-2 rounded-full px-8 py-4 text-base font-semibold shadow-[0_5px_0_0_color-mix(in_oklch,var(--color-foreground)_85%,black)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_9px_0_0_color-mix(in_oklch,var(--color-foreground)_85%,black)]"
-                        >
-                            <BookOpen class="size-5" aria-hidden="true" />
-                            {{ $t('Read the Documentation') }}
-                        </a>
-                    </div>
+                    </template>
                 </div>
-            </div>
+                <p
+                    v-if="failed"
+                    class="text-muted-foreground mt-6 text-sm"
+                    data-testid="home-modules-offline"
+                >
+                    {{ $t("Couldn't load the module list.") }}
+                    <a
+                        href="https://saucebase.dev/modules"
+                        class="text-link underline-offset-4 hover:underline"
+                        >{{ $t('See every module on saucebase.dev') }}</a
+                    >
+                </p>
+            </section>
+
             <GlobalComponents position="home::content.after" />
         </main>
     </SiteLayout>
