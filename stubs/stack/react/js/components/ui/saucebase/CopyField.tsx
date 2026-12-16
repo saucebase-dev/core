@@ -12,10 +12,12 @@ import { toast } from 'sonner';
 interface CopyFieldProps {
     value: string;
     testId: string;
+    /** What a screen reader says the field holds. */
+    label?: string;
     className?: string;
 }
 
-export function CopyField({ value, testId, className }: CopyFieldProps) {
+export function CopyField({ value, testId, label, className }: CopyFieldProps) {
     const t = useT();
 
     // The tick is feedback the user can see without reading the toast, so it clears
@@ -48,6 +50,7 @@ export function CopyField({ value, testId, className }: CopyFieldProps) {
                 readOnly
                 value={value}
                 data-testid={testId}
+                aria-label={label}
                 onFocus={(e) => e.target.select()}
             />
             <InputGroupAddon align="inline-end">
