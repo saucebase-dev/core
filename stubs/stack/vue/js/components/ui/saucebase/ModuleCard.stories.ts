@@ -1,26 +1,25 @@
 import preview from '@/.storybook/preview';
-import { expect, fn } from 'storybook/test';
-import { ModuleCard, modules } from '.';
+import { expect, fn, waitFor } from 'storybook/test';
+import { customModule, ModuleCard, toModule } from '.';
+import { feed } from './modules.fixture';
 
-const [custom, auth, , , , themes, , tenancy] = modules;
+const auth = toModule(feed[0], false);
 
 /**
- * One module on the welcome page's showcase: its icon in the module's colour, name, a
- * short description, and a badge (new, soon, added). Cards drop in one after another,
- * by `index`. A click selects the module, which opens Site/ModuleModal.
- *
- * A module without docs yet (`href: null`) is dimmed and dashed.
+ * One module on the welcome page: its icon, name, tagline, and a badge when the app
+ * already has it. Cards fade in one after another, by `index`. A click selects the
+ * module, which opens Site/ModuleModal.
  */
 const meta = preview.meta({
     title: 'Site/ModuleCard',
     tags: ['contributor'],
     component: ModuleCard,
     args: { module: auth, index: 0 },
-    decorators: [() => ({ template: '<div class="w-56 p-6"><story /></div>' })],
+    decorators: [() => ({ template: '<div class="w-72 p-6"><story /></div>' })],
 });
 export default meta;
 
-/** An available module. Clicking it selects it. */
+/** A module to add. Clicking it selects it. */
 export const Available = meta.story({
     // The spy here only: in the meta's args it would leave every snippet incomplete.
     args: { onSelect: fn() },
@@ -31,11 +30,21 @@ export const Available = meta.story({
     },
 });
 
-/** A new module, with its badge. */
-export const New = meta.story({ args: { module: themes } });
-
-/** Coming soon: dimmed, dashed, no docs yet. */
-export const ComingSoon = meta.story({ args: { module: tenancy } });
+/** A module the app already has. */
+export const Added = meta.story({
+    args: { module: toModule(feed[2], true) },
+    play: async ({ canvas }) => {
+        // Cards fade in.
+        await waitFor(() => expect(canvas.getByText('Added')).toBeVisible());
+    },
+});
 
 /** The card that invites the user to build their own module. */
-export const YourModule = meta.story({ args: { module: custom } });
+export const YourModule = meta.story({
+    args: { module: customModule() },
+    play: async ({ canvas }) => {
+        await waitFor(() =>
+            expect(canvas.getByText('FOCUS HERE')).toBeVisible(),
+        );
+    },
+});

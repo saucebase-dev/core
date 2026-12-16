@@ -12,6 +12,15 @@
 
 /* The fonts theme.css names, from the @fontsource-variable packages, under the names it uses. */
 @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+        format('woff2-variations');
+}
+
+@font-face {
     font-family: 'Outfit';
     font-style: normal;
     font-display: swap;
@@ -50,5 +59,8 @@
     body {
         @apply bg-background text-foreground;
         font-family: var(--font-body);
+    }
+    ::selection {
+        background-color: color-mix(in oklab, var(--primary) 22%, transparent);
     }
 }
