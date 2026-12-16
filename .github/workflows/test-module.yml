@@ -161,11 +161,15 @@ jobs:
                   MODULE: ${{ inputs.module }}
               run: vendor/bin/pint --test "modules/$MODULE"
 
+            # In parallel (paratest), one process per core: each has its own in-memory database
+            # (phpunit.xml). A dev package for CI only, so the application stays as the README makes it.
             - name: Run PHPUnit tests
               working-directory: app
               env:
                   MODULE: ${{ inputs.module }}
-              run: php artisan test "modules/$MODULE/tests"
+              run: |
+                  composer require --dev brianium/paratest --no-interaction --no-progress
+                  php artisan test --parallel "modules/$MODULE/tests"
 
             - name: Archive the application
               run: tar --exclude='app/node_modules' -czf app.tar.gz app/
