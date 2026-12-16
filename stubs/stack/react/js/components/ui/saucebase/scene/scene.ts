@@ -237,8 +237,8 @@ export function cast(x: number, y: number): Point[] {
     const turn = ([px, py]: Point) => (px * uy - py * ux) / along([px, py]);
     const end = Math.max(...foot.map(along)) + THROW;
     const sides = [
-        foot.reduce((a, b) => (turn(b) < turn(a) ? b : a)),
-        foot.reduce((a, b) => (turn(b) > turn(a) ? b : a)),
+        foot.reduce((a, b) => (turn(b) < turn(a) ? b : a), foot[0]),
+        foot.reduce((a, b) => (turn(b) > turn(a) ? b : a), foot[0]),
     ].map((p): Point => [(p[0] * end) / along(p), (p[1] * end) / along(p)]);
     const points = [...foot, ...sides].sort(
         (a, b) => a[0] - b[0] || a[1] - b[1],

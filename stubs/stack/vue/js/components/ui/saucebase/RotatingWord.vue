@@ -35,7 +35,7 @@ const state = reactive({
 });
 const word = computed(() => props.words[state.index]);
 const longest = computed(() =>
-    props.words.reduce((a, b) => (b.length > a.length ? b : a)),
+    props.words.reduce((a, b) => (b.length > a.length ? b : a), ''),
 );
 
 // Typing starts in the browser: the server renders the first word whole, and has no timers.

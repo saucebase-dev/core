@@ -90,7 +90,10 @@ export function RotatingWord({
             >
                 {reserve && (
                     <span className="invisible col-start-1 row-start-1">
-                        {words.reduce((a, b) => (b.length > a.length ? b : a))}
+                        {words.reduce(
+                            (a, b) => (b.length > a.length ? b : a),
+                            '',
+                        )}
                         {CURSOR}
                     </span>
                 )}
