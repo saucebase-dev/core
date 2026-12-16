@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@vueuse/core';
-import { computed, reactive, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 /**
  * One word of a sentence, typed: written letter by letter with a cursor after it,
@@ -38,13 +38,29 @@ const longest = computed(() =>
     props.words.reduce((a, b) => (b.length > a.length ? b : a)),
 );
 
+// Typing starts in the browser: the server renders the first word whole, and has no timers.
+const mounted = ref(false);
+onMounted(() => (mounted.value = true));
+
 watch(
-    () => [calm.value, props.paused, state.index, state.shown, state.erasing],
+    () => [
+        mounted.value,
+        calm.value,
+        props.paused,
+        state.index,
+        state.shown,
+        state.erasing,
+    ],
     (_, __, onCleanup) => {
         const full = state.shown === word.value.length;
 
         // A pause waits for a whole word: one half written or half deleted is finished first.
-        if (calm.value || (props.paused && full && !state.erasing)) return;
+        if (
+            !mounted.value ||
+            calm.value ||
+            (props.paused && full && !state.erasing)
+        )
+            return;
 
         // A written word stays; otherwise the next letter comes or goes.
         let wait = full ? props.seconds * 1000 : TYPE;
