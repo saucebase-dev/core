@@ -6,8 +6,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Text colours come from the theme, whole. Each theme's token pairs reach 4.5:1 (the
- * themes module tests them); fading one (`text-primary/70`) or swapping in a fixed palette
- * colour (`text-yellow-600`) into navigation undoes that on some theme or mode.
+ * themes module tests them); fading one (`text-primary/70`) undoes that on some theme.
+ * A palette colour (the Admin link's yellow) is checked by axe in the sidebar story.
  */
 class ThemeContrastTest extends TestCase
 {
@@ -26,11 +26,7 @@ class ThemeContrastTest extends TestCase
 
         $offending = [];
         foreach ($files as $file) {
-            // Navigation items have no per-mode pair, so they take theme colours only.
-            $pattern = str_ends_with($file, 'navigation.php')
-                ? '/\btext-(?:primary|primary-foreground|sidebar-foreground|link)\/\d+|\btext-[a-z]+-\d{2,3}\b/'
-                : '/\btext-(?:primary|primary-foreground|sidebar-foreground|link)\/\d+/';
-            if (preg_match_all($pattern, file_get_contents($file), $m)) {
+            if (preg_match_all('/\btext-(?:primary|primary-foreground|sidebar-foreground|link)\/\d+/', file_get_contents($file), $m)) {
                 $offending[str_replace($stubs.'/', '', $file)] = array_values(array_unique($m[0]));
             }
         }
