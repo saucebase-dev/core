@@ -16,6 +16,8 @@ const meta = preview.meta({
         // would be the whole docs page's.
         docs: { story: { inline: false, iframeHeight: '400px' } },
         layout: 'fullscreen',
+        // Every page has a footer, so an accessibility fault here costs every page's score.
+        a11y: { test: 'error' },
     },
 });
 export default meta;
@@ -29,10 +31,10 @@ export const Default = meta.story({
         await expect(
             canvas.getByRole('link', { name: 'Privacy' }),
         ).toBeVisible();
-        // The watermark is decoration: inert, so screen readers and the contrast
-        // check skip it (axe checks aria-hidden text too).
+        // Decoration: the name is already in the footer, so screen readers skip it.
         await expect(canvas.getByTestId('footer-watermark')).toHaveAttribute(
-            'inert',
+            'aria-hidden',
+            'true',
         );
     },
 });

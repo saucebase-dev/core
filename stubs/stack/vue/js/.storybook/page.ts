@@ -104,7 +104,7 @@ export const itemTypes = {
             url: '#',
             icon: 'admin',
             external: true,
-            class: 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 hover:text-yellow-900 dark:bg-yellow-950 dark:text-yellow-200 dark:hover:bg-yellow-900 dark:hover:text-yellow-100',
+            class: 'bg-yellow-500/10 text-yellow-800 hover:bg-yellow-500/20 hover:text-yellow-900 dark:text-yellow-600 dark:hover:text-yellow-400',
         },
     ],
     user: [],

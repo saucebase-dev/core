@@ -61,17 +61,18 @@ export default function Footer() {
                     </div>
                 </div>
             </div>
-            {/* Decoration: inert takes it out of the accessibility tree and contrast checks. */}
             <div className="w-full font-mono">
                 <p
                     className="text-center leading-[1.3] font-black -tracking-widest whitespace-nowrap select-none [text-box:trim-end_text_alphabetic]"
                     style={nameStyle}
-                    inert
                     data-testid="footer-watermark"
+                    aria-hidden="true"
                 >
-                    <span className="text-foreground/10 inline-block pr-[0.1em]">
-                        {name}
-                    </span>
+                    {/* Drawn by ::before: decoration, so contrast checkers measure no text here. */}
+                    <span
+                        className="text-foreground/10 inline-block pr-[0.1em] before:content-[attr(data-name)]"
+                        data-name={name}
+                    />
                 </p>
             </div>
         </footer>

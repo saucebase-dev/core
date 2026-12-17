@@ -14,6 +14,8 @@ import { toast } from 'vue-sonner';
 const props = defineProps<{
     value: string;
     testId: string;
+    /** What a screen reader says the field holds. */
+    label?: string;
     class?: HTMLAttributes['class'];
 }>();
 
@@ -47,6 +49,7 @@ onUnmounted(() => {
             readonly
             :model-value="props.value"
             :data-testid="props.testId"
+            :aria-label="props.label"
             @focus="(e: FocusEvent) => (e.target as HTMLInputElement).select()"
         />
         <InputGroupAddon align="inline-end">

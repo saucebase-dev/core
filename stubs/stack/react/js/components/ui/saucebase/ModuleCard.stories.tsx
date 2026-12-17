@@ -1,15 +1,14 @@
 import preview from '@/.storybook/preview';
-import { expect, fn } from 'storybook/test';
-import { ModuleCard, modules } from '.';
+import { expect, fn, waitFor } from 'storybook/test';
+import { customModule, ModuleCard, toModule } from '.';
+import { feed } from './modules.fixture';
 
-const [custom, auth, , , , themes, , tenancy] = modules;
+const auth = toModule(feed[0], false);
 
 /**
- * One module on the welcome page's showcase: its icon in the module's colour, name, a
- * short description, and a badge (new, soon, added). Cards drop in one after another,
- * by `index`. A click selects the module, which opens Site/ModuleModal.
- *
- * A module without docs yet (`href: null`) is dimmed and dashed.
+ * One module on the welcome page: its icon, name, tagline, and a badge when the app
+ * already has it. Cards fade in one after another, by `index`. A click selects the
+ * module, which opens Site/ModuleModal.
  */
 const meta = preview.meta({
     title: 'Site/ModuleCard',
@@ -18,7 +17,7 @@ const meta = preview.meta({
     args: { module: auth, index: 0, onSelect: fn() },
     decorators: [
         (Story) => (
-            <div className="w-56 p-6">
+            <div className="w-72 p-6">
                 <Story />
             </div>
         ),
@@ -26,7 +25,7 @@ const meta = preview.meta({
 });
 export default meta;
 
-/** An available module. Clicking it selects it. */
+/** A module to add. Clicking it selects it. */
 export const Available = meta.story({
     play: async ({ args, canvas, userEvent }) => {
         await userEvent.click(canvas.getByRole('button', { name: 'Auth' }));
@@ -35,32 +34,21 @@ export const Available = meta.story({
     },
 });
 
-/** A new module, with its badge. */
-export const New = meta.story({ args: { module: themes } });
-
-/** A new module, in the dark theme: the badge's colours are fixed, so they pass in any theme. */
-export const NewDark = meta.story({
-    args: { module: themes },
-    globals: { theme: 'dark' },
-});
-
-/**
- * Coming soon: no docs yet. Dashed, with a dimmed icon and a muted name, but its text
- * stays readable: only the icon is faded, never the words.
- */
-export const ComingSoon = meta.story({
-    args: { module: tenancy },
+/** A module the app already has. */
+export const Added = meta.story({
+    args: { module: toModule(feed[2], true) },
     play: async ({ canvas }) => {
-        const card = canvas.getByTestId('module-card-tenancy');
-        await expect(getComputedStyle(card).opacity).toBe('1');
+        // Cards fade in.
+        await waitFor(() => expect(canvas.getByText('Added')).toBeVisible());
     },
 });
 
-/** Coming soon, in the dark theme. */
-export const ComingSoonDark = meta.story({
-    args: { module: tenancy },
-    globals: { theme: 'dark' },
-});
-
 /** The card that invites the user to build their own module. */
-export const YourModule = meta.story({ args: { module: custom } });
+export const YourModule = meta.story({
+    args: { module: customModule() },
+    play: async ({ canvas }) => {
+        await waitFor(() =>
+            expect(canvas.getByText('FOCUS HERE')).toBeVisible(),
+        );
+    },
+});

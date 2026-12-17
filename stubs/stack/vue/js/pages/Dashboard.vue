@@ -45,7 +45,7 @@ const title = 'Welcome to Saucebase';
                     <CardTitle class="text-xl">
                         {{ $t('Get Started') }}
                     </CardTitle>
-                    <CardDescription class="text-primary-foreground/80">
+                    <CardDescription class="text-primary-foreground">
                         {{ $t('Ready to build something amazing?') }}
                     </CardDescription>
                 </CardHeader>
