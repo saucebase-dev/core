@@ -40,6 +40,7 @@ const baseVariant = computed(() => {
     return 'default';
 });
 
+// Filled: fixed pairs, not theme tokens, that reach 4.5:1 in any theme.
 const variantStyles = {
     success: {
         filled: 'border-green-700 bg-green-700 text-white [&>svg]:text-white *:data-[slot=alert-description]:text-white',
@@ -49,7 +50,7 @@ const variantStyles = {
             'bg-transparent border-2 border-green-700 text-green-600 dark:text-green-400 [&>svg]:text-green-600 dark:[&>svg]:text-green-400',
     },
     info: {
-        filled: 'border-blue-500 bg-blue-500 text-white [&>svg]:text-white *:data-[slot=alert-description]:text-white',
+        filled: 'border-blue-600 bg-blue-600 text-white [&>svg]:text-white *:data-[slot=alert-description]:text-white',
         bordered:
             'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-200 [&>svg]:text-blue-800 dark:[&>svg]:text-blue-200',
         outlined:
@@ -63,7 +64,7 @@ const variantStyles = {
             'bg-transparent border-2 border-yellow-500 text-yellow-600 dark:text-yellow-400 [&>svg]:text-yellow-600 dark:[&>svg]:text-yellow-400',
     },
     error: {
-        filled: 'border-red-500 bg-red-500 text-white [&>svg]:text-white *:data-[slot=alert-description]:text-white',
+        filled: 'border-red-600 bg-red-600 text-white [&>svg]:text-white *:data-[slot=alert-description]:text-white',
         bordered:
             'bg-red-50 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-200 [&>svg]:text-red-800 dark:[&>svg]:text-red-200',
         outlined:
