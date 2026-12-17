@@ -143,7 +143,7 @@ const siteName = computed(() => settings.value.general.site_name);
                         }}
                         <a
                             href="mailto:hello@example.com"
-                            class="text-primary/70 font-medium underline-offset-4 hover:underline"
+                            class="text-link font-medium underline-offset-4 hover:underline"
                             >hello@example.com</a
                         >.
                     </p>
