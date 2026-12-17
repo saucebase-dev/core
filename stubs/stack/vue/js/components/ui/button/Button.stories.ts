@@ -20,9 +20,10 @@ export default meta;
 /** The view's main action. One per view. */
 export const Primary = meta.story({
     play: async ({ canvas }) => {
-        await expect(
-            canvas.getByRole('button', { name: 'Save' }),
-        ).toBeVisible();
+        const button = canvas.getByRole('button', { name: 'Save' });
+        await expect(button).toBeVisible();
+        // It stands on a 3px edge in a darker shade of its colour, as on the website.
+        await expect(getComputedStyle(button).boxShadow).toMatch(/0px 3px 0px/);
     },
 });
 
@@ -36,7 +37,16 @@ export const Outline = meta.story({ args: { variant: 'outline' } });
 export const Destructive = meta.story({ args: { variant: 'destructive' } });
 
 /** The quietest: toolbars, table rows, icon buttons. */
-export const Ghost = meta.story({ args: { variant: 'ghost' } });
+export const Ghost = meta.story({
+    args: { variant: 'ghost' },
+    play: async ({ canvas }) => {
+        // Flat: only the solid and outline buttons stand on an edge.
+        await expect(
+            getComputedStyle(canvas.getByRole('button', { name: 'Save' }))
+                .boxShadow,
+        ).toBe('none');
+    },
+});
 
 /** An action that reads as text, inside a sentence. */
 export const Link = meta.story({ args: { variant: 'link' } });
