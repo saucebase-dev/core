@@ -68,7 +68,7 @@ const features = computed(() => {
                     </DialogTitle>
                     <Badge
                         v-if="selectedMod.added"
-                        class="bg-success/10 text-success border-transparent"
+                        class="border-success/40 text-success bg-transparent"
                     >
                         {{ $t('Installed') }}
                     </Badge>

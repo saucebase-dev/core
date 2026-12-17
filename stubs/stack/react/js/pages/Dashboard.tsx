@@ -39,7 +39,7 @@ export default function Dashboard() {
                         <CardTitle className="text-xl">
                             {t('Get Started')}
                         </CardTitle>
-                        <CardDescription className="text-primary-foreground/80">
+                        <CardDescription className="text-primary-foreground">
                             {t('Ready to build something amazing?')}
                         </CardDescription>
                     </CardHeader>

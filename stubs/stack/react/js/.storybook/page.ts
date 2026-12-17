@@ -104,7 +104,7 @@ export const itemTypes = {
             url: '#',
             icon: 'admin',
             external: true,
-            class: 'bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20 hover:text-yellow-700 dark:hover:text-yellow-400',
+            class: 'bg-warning/10 text-sidebar-foreground hover:bg-warning/20 hover:text-sidebar-foreground [&>svg]:text-warning',
         },
     ],
     // The user menu draws the same attributes: a badge, a plain link, a new tab.
