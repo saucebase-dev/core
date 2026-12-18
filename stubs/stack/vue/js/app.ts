@@ -4,6 +4,7 @@ import { putConfig, withInertiaModal } from '@inertiaui/modal-vue';
 import { initializeModals } from '@saucebase/core/lib/modal';
 import { siteTitle } from '@saucebase/core/lib/settings';
 import { ziggyForServer } from '@saucebase/core/lib/ziggy';
+import { registerCorners } from '@saucebase/vue/lib/corners';
 import { resolveLanguage } from '@saucebase/vue/lib/language';
 import {
     registerAppPages,
@@ -27,6 +28,9 @@ import {
 import AppWrapper from '@/components/App.vue';
 
 registerNavigationDefaults();
+
+// The window's corners (`app::corner.*`), where modules float a bubble or an alert.
+registerCorners();
 
 initializeModals(putConfig);
 

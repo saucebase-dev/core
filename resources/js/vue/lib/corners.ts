@@ -1,8 +1,11 @@
 import { defineComponent, h } from 'vue';
 import { CORNERS, type Corner } from '../../lib/corners';
-import { getGlobalComponents } from './globalComponents';
+import {
+    getGlobalComponents,
+    registerGlobalComponent,
+} from './globalComponents';
 
-// Core renders the window's corners itself: see `lib/corners.ts` for why.
+// The window's corners: see `lib/corners.ts`.
 
 export const Corners = defineComponent({
     name: 'Corners',
@@ -17,3 +20,8 @@ export const Corners = defineComponent({
             ),
         ),
 });
+
+/** Called by the app's entry (`app.ts`). Last in the slot: after what modules put on the page. */
+export function registerCorners(): void {
+    registerGlobalComponent('app::page.after', Corners, { order: 1000 });
+}

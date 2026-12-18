@@ -1,5 +1,3 @@
-import { Corners } from './corners';
-import { registerGlobalComponent } from './globalComponents';
 export interface ModuleSetup {
     /**
      * Runs before the first render, on the server too: register components,
@@ -23,9 +21,6 @@ export function discoverModuleSetups() {
 export async function executeModuleSetups(
     moduleSetups: Record<string, ModuleSetup>,
 ): Promise<void> {
-    // Last in the slot: after what modules put on the page.
-    registerGlobalComponent('app::page.after', Corners, { order: 1000 });
-
     for (const module of Object.values(moduleSetups)) {
         if (module.setup) {
             await module.setup();

@@ -5,7 +5,7 @@ import {
     registerGlobalComponent,
     type GlobalComponentSlot,
 } from './globalComponents';
-import { executeModuleSetups } from './moduleSetup';
+import { registerCorners } from './corners';
 import {
     handleAction,
     registerAction,
@@ -15,7 +15,7 @@ import {
 
 // Core's tests run without the framework installed: the corners' own rendering is covered
 // in an app, by the E2E tests of the modules that use them.
-vi.mock('./corners', () => ({ Corners: () => null }));
+vi.mock('react', () => ({ createElement: () => null, Fragment: null }));
 
 const Component = () => null;
 
@@ -108,13 +108,12 @@ describe('navigation', () => {
 });
 
 describe('the corners of the window', () => {
-    // From core's own code, not the app's: an app made before the corners existed gets
-    // them with a core update, where a module's floating component would otherwise not render.
-    it('are rendered by core in a slot every app already has', async () => {
+    // The app's entry calls this once; in dev it can run again.
+    it('are registered once, after what modules put on the page', () => {
         const before = getGlobalComponents('app::page.after').length;
 
-        await executeModuleSetups({});
-        await executeModuleSetups({});
+        registerCorners();
+        registerCorners();
 
         expect(getGlobalComponents('app::page.after')).toHaveLength(before + 1);
     });

@@ -3,9 +3,8 @@
  * stacks out from the corner, lowest `order` nearest it, so two modules never have to know
  * about each other to avoid overlapping.
  *
- * Rendered from core, in a slot every app already has, and styled inline: an app made
- * before the corners existed gets them with a core update, with nothing to add to its own
- * files or its CSS.
+ * Styled inline, so they need nothing from the app's CSS. The app's entry turns them on
+ * with `registerCorners()`.
  */
 const EDGE = '1.5rem';
 // A classic scrollbar sits between a fixed element and the window's right edge, so the
