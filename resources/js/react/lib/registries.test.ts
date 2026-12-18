@@ -5,12 +5,17 @@ import {
     registerGlobalComponent,
     type GlobalComponentSlot,
 } from './globalComponents';
+import { executeModuleSetups } from './moduleSetup';
 import {
     handleAction,
     registerAction,
     registerIcon,
     resolveIcon,
 } from './navigation';
+
+// Core's tests run without the framework installed: the corners' own rendering is covered
+// in an app, by the E2E tests of the modules that use them.
+vi.mock('./corners', () => ({ Corners: () => null }));
 
 const Component = () => null;
 
@@ -99,5 +104,18 @@ describe('navigation', () => {
         registerIcon('billing', Component);
 
         expect(resolveIcon('billing')).toBe(Component);
+    });
+});
+
+describe('the corners of the window', () => {
+    // From core's own code, not the app's: an app made before the corners existed gets
+    // them with a core update, where a module's floating component would otherwise not render.
+    it('are rendered by core in a slot every app already has', async () => {
+        const before = getGlobalComponents('app::page.after').length;
+
+        await executeModuleSetups({});
+        await executeModuleSetups({});
+
+        expect(getGlobalComponents('app::page.after')).toHaveLength(before + 1);
     });
 });

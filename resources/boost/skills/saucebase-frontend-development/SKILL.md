@@ -36,7 +36,11 @@ inside it. The full list is `GlobalComponentSlots` in `@saucebase/core/types`:
 `app::page.*`, `site::{header,content,footer}.*`, `home::content.*`,
 `dashboard::{header,content}.*` and `dashboard::sidebar.{start,end}`.
 `dashboard::sidebar.brand` replaces the brand above the sidebar navigation;
-`dashboard::user-menu.subtitle` replaces the email in the user menu. Pass
+`dashboard::user-menu.subtitle` replaces the email in the user menu.
+`app::corner.{top-left,top-right,bottom-left,bottom-right}` are the window's corners:
+core renders them itself (`resources/js/{vue,react}/lib/corners.ts`), so every app has them;
+a component there is not `fixed` itself, it stacks out from the corner with the others,
+lowest `order` nearest the corner. Pass
 `{ order }` (default 100, lower first) to sort components in a slot. A module
 adds its own slot by augmenting `GlobalComponentSlots` and rendering
 `<GlobalComponents position="…" />`.

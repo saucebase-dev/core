@@ -155,7 +155,7 @@ export default function AppLayout({
                 </header>
                 <GlobalComponents position="dashboard::header.after" />
 
-                <main className="flex-1">
+                <main className="flex flex-1 flex-col">
                     <GlobalComponents position="dashboard::content.before" />
                     {children}
                     <GlobalComponents position="dashboard::content.after" />

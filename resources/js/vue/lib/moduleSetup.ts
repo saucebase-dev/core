@@ -1,3 +1,5 @@
+import { Corners } from './corners';
+import { registerGlobalComponent } from './globalComponents';
 import type { App } from 'vue';
 
 export interface ModuleSetup {
@@ -35,6 +37,9 @@ export async function executeModuleSetups(
     moduleSetups: Record<string, ModuleSetup>,
 ): Promise<((app?: App) => void | Promise<void>)[]> {
     const afterMountCallbacks: ((app?: App) => void | Promise<void>)[] = [];
+
+    // Last in the slot: after what modules put on the page.
+    registerGlobalComponent('app::page.after', Corners, { order: 1000 });
 
     for (const module of Object.values(moduleSetups)) {
         if (module.setup) {
