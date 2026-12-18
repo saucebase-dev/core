@@ -131,7 +131,7 @@ export default function Terms() {
                             )}{' '}
                             <a
                                 href="mailto:hello@example.com"
-                                className="text-primary/70 font-medium underline-offset-4 hover:underline"
+                                className="text-link font-medium underline-offset-4 hover:underline"
                             >
                                 hello@example.com
                             </a>

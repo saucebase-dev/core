@@ -76,7 +76,15 @@ export const SignedIn = meta.story({
 
 /** Every item type a module can add: labels, badges, children, external links. Not what a real user sees. */
 export const AllItemTypes = meta.story({
-    parameters: { inertia: { navigation: itemTypes, auth: { user } } },
+    parameters: {
+        inertia: { navigation: itemTypes, auth: { user } },
+        // Fails on contrast too: the Admin link's palette colour must read on its tint.
+        // `list` stays off: a label renders a div straight inside the menu's ul, a fix of its own.
+        a11y: {
+            test: 'error',
+            config: { rules: [{ id: 'list', enabled: false }] },
+        },
+    },
     play: async ({ canvas }) => {
         await expect(canvas.getByText('Platform')).toBeVisible();
         await expect(canvas.getByText('3')).toBeVisible();
@@ -87,6 +95,19 @@ export const AllItemTypes = meta.story({
             canvas.getByRole('link', { name: /Admin/ }),
         ).toHaveAttribute('href', '#');
     },
+});
+
+/** The same items in the dark theme, where the Admin link has its own colours. */
+export const AllItemTypesDark = meta.story({
+    parameters: {
+        inertia: { navigation: itemTypes, auth: { user } },
+        // As AllItemTypes: fails on contrast, `list` off for the label's div.
+        a11y: {
+            test: 'error',
+            config: { rules: [{ id: 'list', enabled: false }] },
+        },
+    },
+    globals: { theme: 'dark' },
 });
 
 /** A guest: no user menu. */

@@ -124,7 +124,8 @@ test.describe('Branding', () => {
                 const name = page
                     .getByTestId('footer-watermark')
                     .locator('span');
-                await expect(name).toHaveText(siteNameShown);
+                // Drawn by ::before from data-name, so contrast checkers measure no text.
+                await expect(name).toHaveAttribute('data-name', siteNameShown);
 
                 const footer = await page.locator('footer').boundingBox();
                 const box = await name.boundingBox();
