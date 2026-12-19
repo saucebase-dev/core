@@ -26,6 +26,7 @@ Core is the part every app shares. It installs the starter UI into your app, loa
 
 - Modules are Composer packages that install into `modules/`, where their code is yours to change
 - `saucebase:module-install` requires a module and sets it up: patches, migrations, seeders and its own install steps
+- `saucebase:module-remove` takes one out again, and leaves its data in the database
 - Each module's frontend loads with the app, on Vue or React
 
 **Shared services modules plug into:**
@@ -90,6 +91,7 @@ Tell me if any step fails.
 | `saucebase:install {vue\|react}` | Installs the starter UI into the app |
 | `saucebase:module-install <module>` | Adds a module and sets it up |
 | `saucebase:module-setup` | Applies patches, migrates and seeds installed modules |
+| `saucebase:module-remove <module>` | Removes a module: reverses its patches and takes it out of Composer. Its tables stay |
 | `saucebase:recipe [module] [recipe]` | Creates a new module (recipe `basic`) or template (recipe `template`) |
 | `modules:seed --state=<state>` | Seeds the installed modules, such as their demo data |
 | `modules:demo-accounts` | Lists the demo accounts a state creates |

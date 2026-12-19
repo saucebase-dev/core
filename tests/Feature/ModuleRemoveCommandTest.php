@@ -1,0 +1,268 @@
+<?php
+
+namespace Saucebase\Core\Tests\Feature;
+
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Process;
+use Saucebase\Core\Tests\TestCase;
+
+/**
+ * `saucebase:module-remove` undoes what installing a module did to the app, then has
+ * Composer remove it. The module's tables stay.
+ */
+class ModuleRemoveCommandTest extends TestCase
+{
+    private Filesystem $files;
+
+    private string $appPath;
+
+    private const TASKFILE = "includes:\n    # ── BEGIN MODULES\n    auth:\n        taskfile: ./modules/auth/Taskfile.yml\n        optional: true\n    guide:\n        taskfile: ./modules/guide/Taskfile.yml\n        optional: true\n    # ── END MODULES\n\ntasks:\n    # kept\n";
+
+    private const COMPOSER = '{"require": {"saucebase/auth": "*", "saucebase/api-tokens": "*", "saucebase/guide": "*"}}';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->files = new Filesystem;
+        $this->appPath = sys_get_temp_dir().'/saucebase-module-remove-'.uniqid();
+        $this->files->ensureDirectoryExists($this->appPath.'/modules/guide/patches');
+        $this->files->put($this->appPath.'/Taskfile.yml', self::TASKFILE);
+        $this->files->put($this->appPath.'/composer.lock', (string) json_encode(['packages' => [
+            ['name' => 'saucebase/auth', 'type' => 'saucebase-module', 'require' => ['saucebase/core' => '*']],
+            ['name' => 'saucebase/api-tokens', 'type' => 'saucebase-module', 'require' => ['saucebase/auth' => '*']],
+            ['name' => 'saucebase/guide', 'type' => 'saucebase-module', 'require' => ['saucebase/core' => '*']],
+        ]]));
+        $this->files->put($this->appPath.'/composer.json', self::COMPOSER);
+        $this->app->setBasePath($this->appPath);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->files->deleteDirectory($this->appPath);
+
+        parent::tearDown();
+    }
+
+    /** Composer, as the module installer plugin leaves the app: the module's folder gone. */
+    private function composerRemoves(string $module): void
+    {
+        Process::fake(function (PendingProcess $process) use ($module) {
+            if ($process->command[0] === 'composer') {
+                $this->files->deleteDirectory("{$this->appPath}/modules/{$module}");
+            }
+
+            return Process::result();
+        });
+    }
+
+    public function test_composer_removes_the_module_and_its_taskfile_entry_goes(): void
+    {
+        $this->composerRemoves('guide');
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('npm install')
+            ->assertSuccessful();
+
+        // Without its scripts: they boot the app, which refuses a module folder Composer no
+        // longer autoloads. They run once the folder is gone.
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'remove', 'saucebase/guide', '--no-interaction', '--no-scripts']);
+        // The scripts `composer remove` would have run: the first clears Laravel's cached list of packages.
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'run-script', 'post-autoload-dump', '--no-interaction']);
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'run-script', 'post-update-cmd', '--no-interaction']);
+
+        $taskfile = file_get_contents($this->appPath.'/Taskfile.yml');
+        $this->assertStringNotContainsString('guide', $taskfile);
+        $this->assertStringContainsString("    auth:\n        taskfile: ./modules/auth/Taskfile.yml\n        optional: true\n    # ── END MODULES\n\ntasks:\n    # kept\n", $taskfile);
+    }
+
+    public function test_the_modules_patches_are_reversed_first(): void
+    {
+        $patch = $this->appPath.'/modules/guide/patches/user.patch';
+        $this->files->put($patch, '');
+        $order = [];
+        Process::fake(function (PendingProcess $p) use (&$order) {
+            $order[] = implode(' ', array_slice($p->command, 0, 2)).(in_array('--check', $p->command, true) ? ' --check' : '');
+
+            return Process::result();
+        });
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
+
+        $this->assertSame(['git apply --check', 'git apply', 'composer remove', 'composer run-script', 'composer run-script'], $order);
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['git', 'apply', '--whitespace=nowarn', '--reverse', $patch]);
+    }
+
+    /**
+     * A formatter that sorted the imports is enough for a patch to stop reversing. Removing
+     * the module anyway leaves app code naming classes that are gone, so nothing is touched.
+     */
+    public function test_a_patch_that_no_longer_reverses_stops_the_removal_before_anything_changes(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/patches/user.patch', '');
+        Process::fake(fn (PendingProcess $p) => $p->command[0] === 'git' ? Process::result(exitCode: 1) : Process::result());
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('guide/patches/user.patch')
+            ->assertFailed();
+
+        Process::assertRanTimes(fn (PendingProcess $p) => $p->command[0] === 'git', 1);
+        Process::assertNotRan(fn (PendingProcess $p) => $p->command[0] === 'composer');
+        $this->assertSame(self::TASKFILE, file_get_contents($this->appPath.'/Taskfile.yml'));
+    }
+
+    public function test_force_removes_it_anyway_and_names_the_patch_to_undo_by_hand(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/patches/user.patch', '');
+        Process::fake(fn (PendingProcess $p) => $p->command[0] === 'git' ? Process::result(exitCode: 1) : Process::result());
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide', '--force' => true])
+            ->expectsOutputToContain('guide/patches/user.patch')
+            ->assertSuccessful();
+
+        Process::assertRan(fn (PendingProcess $p) => $p->command[0] === 'composer' && $p->command[1] === 'remove');
+    }
+
+    /** Patches are applied in name order, so they come off in the opposite one. */
+    public function test_patches_are_reversed_last_first(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/patches/1-user.patch', '');
+        $this->files->put($this->appPath.'/modules/guide/patches/2-routes.patch', '');
+        $reversed = [];
+        Process::fake(function (PendingProcess $p) use (&$reversed) {
+            if ($p->command[0] === 'git' && ! in_array('--check', $p->command, true)) {
+                $reversed[] = basename((string) end($p->command));
+            }
+
+            return Process::result();
+        });
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
+
+        $this->assertSame(['2-routes.patch', '1-user.patch'], $reversed);
+    }
+
+    public function test_a_module_another_one_requires_is_not_removed(): void
+    {
+        Process::fake();
+
+        $this->artisan('saucebase:module-remove', ['module' => 'auth'])
+            ->expectsOutputToContain('api-tokens')
+            ->assertFailed();
+
+        Process::assertNothingRan();
+        $this->assertSame(self::TASKFILE, file_get_contents($this->appPath.'/Taskfile.yml'));
+    }
+
+    public function test_a_module_that_is_not_installed_is_refused(): void
+    {
+        Process::fake();
+
+        $this->artisan('saucebase:module-remove', ['module' => 'billing'])->assertFailed();
+
+        Process::assertNothingRan();
+    }
+
+    /** Composer writes composer.json and the lock before it fails: both are put back, and the patches too. */
+    public function test_when_composer_fails_the_app_is_put_back_as_it_was(): void
+    {
+        $patch = $this->appPath.'/modules/guide/patches/user.patch';
+        $this->files->put($patch, '');
+        $lock = file_get_contents($this->appPath.'/composer.lock');
+        Process::fake(function (PendingProcess $p) {
+            if ($p->command[0] === 'composer' && $p->command[1] === 'remove') {
+                $this->files->put($this->appPath.'/composer.json', '{}');
+                $this->files->put($this->appPath.'/composer.lock', '{}');
+
+                return Process::result(exitCode: 2);
+            }
+
+            return Process::result();
+        });
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertFailed();
+
+        $this->assertSame(self::COMPOSER, file_get_contents($this->appPath.'/composer.json'));
+        $this->assertSame($lock, file_get_contents($this->appPath.'/composer.lock'));
+        $this->assertSame(self::TASKFILE, file_get_contents($this->appPath.'/Taskfile.yml'));
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['git', 'apply', '--whitespace=nowarn', $patch]);
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'install', '--no-interaction', '--no-scripts']);
+    }
+
+    /** A module of another vendor is removed by the name Composer knows it by. */
+    public function test_the_package_is_removed_by_its_locked_name(): void
+    {
+        $this->files->put($this->appPath.'/composer.lock', (string) json_encode(['packages' => [
+            ['name' => 'acme/guide', 'type' => 'saucebase-module', 'require' => []],
+        ]]));
+        $this->files->put($this->appPath.'/composer.json', '{"require": {"acme/guide": "*"}}');
+        $this->composerRemoves('guide');
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
+
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'remove', 'acme/guide', '--no-interaction', '--no-scripts']);
+    }
+
+    /**
+     * Composer also removes what only the removed module required. Its patches and folder
+     * would stay behind, so the developer decides about it first.
+     */
+    public function test_a_module_that_would_take_another_with_it_is_not_removed(): void
+    {
+        $this->files->put($this->appPath.'/composer.json', '{"require": {"saucebase/api-tokens": "*", "saucebase/guide": "*"}}');
+        Process::fake();
+
+        $this->artisan('saucebase:module-remove', ['module' => 'api-tokens'])
+            ->expectsOutputToContain('composer require saucebase/auth')
+            ->assertFailed();
+
+        Process::assertNothingRan();
+    }
+
+    /** The scripts rebuild what the app boots from: a failure there is not a success. */
+    public function test_a_failing_composer_script_fails_the_command(): void
+    {
+        Process::fake(fn (PendingProcess $p) => $p->command[1] === 'run-script' ? Process::result(exitCode: 1) : Process::result());
+        $this->files->deleteDirectory($this->appPath.'/modules/guide');
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('composer dump-autoload')
+            ->assertFailed();
+    }
+
+    /**
+     * Composer keeps a folder it was told to keep, or one the app's own `modules/*`
+     * repository resolved. Left there, the app no longer boots.
+     */
+    public function test_a_folder_composer_left_in_place_is_moved_to_the_backups(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/composer.json', '{}');
+        Process::fake();
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('storage/app/module-backups')
+            ->assertSuccessful();
+
+        $this->assertDirectoryDoesNotExist($this->appPath.'/modules/guide');
+        $this->assertCount(1, $backups = glob($this->appPath.'/storage/app/module-backups/guide-*'));
+        $this->assertFileExists($backups[0].'/composer.json');
+    }
+
+    /**
+     * A git checkout is the developer's own work: it is never moved, and Composer's plugin
+     * refuses to delete it half-way through. So it is refused before anything changes.
+     */
+    public function test_a_git_checkout_is_refused_before_anything_changes(): void
+    {
+        $this->files->ensureDirectoryExists($this->appPath.'/modules/guide/.git');
+        Process::fake();
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('composer remove saucebase/guide')
+            ->assertFailed();
+
+        $this->assertDirectoryExists($this->appPath.'/modules/guide/.git');
+        Process::assertNothingRan();
+    }
+}

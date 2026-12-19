@@ -80,6 +80,10 @@ export interface Breadcrumb {
 export interface GlobalComponentSlots {
     'app::page.before': true;
     'app::page.after': true;
+    'app::corner.top-left': true;
+    'app::corner.top-right': true;
+    'app::corner.bottom-left': true;
+    'app::corner.bottom-right': true;
     'site::header.before': true;
     'site::header.after': true;
     'site::content.before': true;

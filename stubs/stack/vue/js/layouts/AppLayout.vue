@@ -156,7 +156,8 @@ const displayBreadcrumbs = computed(() => {
             </header>
 
             <!-- Page Content -->
-            <main class="flex-1">
+            <!-- A column: what a module puts in the slots takes its own height, the page the rest. -->
+            <main class="flex flex-1 flex-col">
                 <GlobalComponents position="dashboard::content.before" />
                 <PageTransition>
                     <slot />

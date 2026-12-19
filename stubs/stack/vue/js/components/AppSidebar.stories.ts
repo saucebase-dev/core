@@ -10,7 +10,7 @@ import AppSidebar from './AppSidebar.vue';
 
 /**
  * The signed-in app's main navigation, beside every page. Its items come from the server
- * (the `navigation` page prop): core gives Welcome and the help links, modules add
+ * (the `navigation` page prop): core gives Dashboard, modules add
  * theirs.
  *
  * Collapses to icons on desktop and to a sheet on mobile; the trigger toggles it.
@@ -62,11 +62,8 @@ export const SignedIn = meta.story({
             within(canvas.getByTestId('app-brand')).getByRole('link'),
         ).toHaveAccessibleName('Saucebase');
         await expect(
-            canvas.getByRole('link', { name: /Welcome/ }),
+            canvas.getByRole('link', { name: /Dashboard/ }),
         ).toHaveAttribute('data-active', 'true');
-        await expect(
-            canvas.getByRole('link', { name: /Documentation/ }),
-        ).toBeVisible();
         await expect(canvas.queryByRole('link', { name: /Admin/ })).toBeNull();
         await expect(canvas.getByTestId('user-menu-name')).toHaveTextContent(
             'Ada',
@@ -139,7 +136,7 @@ export const ClickingALink = meta.story({
     play: async ({ canvas, userEvent }) => {
         await expect(window.location.href).toBe(frameUrl);
 
-        await userEvent.click(canvas.getByRole('link', { name: /Welcome/ }));
+        await userEvent.click(canvas.getByRole('link', { name: /Dashboard/ }));
         await new Promise((resolve) => setTimeout(resolve, 500));
 
         await expect(document.body.querySelector('iframe')).toBeNull();

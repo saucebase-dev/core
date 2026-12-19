@@ -19,6 +19,7 @@ use Saucebase\Core\Console\Commands\DemoAccountsCommand;
 use Saucebase\Core\Console\Commands\GenerateModuleTypesCommand;
 use Saucebase\Core\Console\Commands\InstallCommand;
 use Saucebase\Core\Console\Commands\ModuleInstallCommand;
+use Saucebase\Core\Console\Commands\ModuleRemoveCommand;
 use Saucebase\Core\Console\Commands\ModuleSetupCommand;
 use Saucebase\Core\Console\Commands\RecipeToModuleCommand;
 use Saucebase\Core\Console\Commands\SeedModulesCommand;
@@ -107,6 +108,7 @@ class CoreServiceProvider extends ServiceProvider
             GenerateModuleTypesCommand::class,
             InstallCommand::class,
             ModuleInstallCommand::class,
+            ModuleRemoveCommand::class,
             TemplateInstallCommand::class,
             TemplateCaptureCommand::class,
             ModuleSetupCommand::class,
