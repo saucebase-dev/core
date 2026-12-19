@@ -49,7 +49,7 @@ class ModuleRemoveCommandTest extends TestCase
     private function composerRemoves(string $module): void
     {
         Process::fake(function (PendingProcess $process) use ($module) {
-            if ($process->command[0] === 'composer') {
+            if ($process->command[0] === 'composer' && ! in_array('--dry-run', $process->command, true)) {
                 $this->files->deleteDirectory("{$this->appPath}/modules/{$module}");
             }
 
@@ -90,7 +90,7 @@ class ModuleRemoveCommandTest extends TestCase
 
         $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
 
-        $this->assertSame(['git apply --check', 'git apply', 'composer remove', 'composer run-script', 'composer run-script'], $order);
+        $this->assertSame(['composer remove', 'git apply --check', 'git apply', 'composer remove', 'composer run-script', 'composer run-script'], $order);
         Process::assertRan(fn (PendingProcess $p) => array_slice($p->command, 0, 4) === ['git', 'apply', '--whitespace=nowarn', '--reverse'] && basename($p->command[4]) === 'user.patch');
     }
 
@@ -108,7 +108,7 @@ class ModuleRemoveCommandTest extends TestCase
             ->assertFailed();
 
         Process::assertRanTimes(fn (PendingProcess $p) => $p->command[0] === 'git', 1);
-        Process::assertNotRan(fn (PendingProcess $p) => $p->command[0] === 'composer');
+        Process::assertNotRan(fn (PendingProcess $p) => $p->command[0] === 'composer' && ! in_array('--dry-run', $p->command, true));
         $this->assertSame(self::TASKFILE, file_get_contents($this->appPath.'/Taskfile.yml'));
     }
 
@@ -175,7 +175,7 @@ class ModuleRemoveCommandTest extends TestCase
         $lock = file_get_contents($this->appPath.'/composer.lock');
         $reapplied = [];
         Process::fake(function (PendingProcess $p) use (&$reapplied) {
-            if ($p->command[0] === 'composer' && $p->command[1] === 'remove') {
+            if ($p->command[0] === 'composer' && $p->command[1] === 'remove' && ! in_array('--dry-run', $p->command, true)) {
                 $this->files->put($this->appPath.'/composer.json', '{}');
                 $this->files->put($this->appPath.'/composer.lock', '{}');
                 $this->files->deleteDirectory($this->appPath.'/modules/guide');
@@ -205,7 +205,7 @@ class ModuleRemoveCommandTest extends TestCase
     {
         $this->files->put($this->appPath.'/modules/guide/patches/user.patch', '');
         Process::fake(fn (PendingProcess $p) => match (true) {
-            $p->command[0] === 'composer' && $p->command[1] === 'remove' => Process::result(exitCode: 2),
+            $p->command[0] === 'composer' && $p->command[1] === 'remove' && ! in_array('--dry-run', $p->command, true) => Process::result(exitCode: 2),
             $p->command[0] === 'git' && ! in_array('--reverse', $p->command, true) => Process::result(exitCode: 1),
             default => Process::result(),
         });
@@ -252,7 +252,7 @@ class ModuleRemoveCommandTest extends TestCase
             ->assertFailed();
 
         Process::assertRan(fn (PendingProcess $p) => $p->command[0] === 'git' && ! in_array('--reverse', $p->command, true) && basename((string) end($p->command)) === '2-routes.patch');
-        Process::assertNotRan(fn (PendingProcess $p) => $p->command[0] === 'composer');
+        Process::assertNotRan(fn (PendingProcess $p) => $p->command[0] === 'composer' && ! in_array('--dry-run', $p->command, true));
     }
 
     /** A module of another vendor is removed by the name Composer knows it by. */
@@ -270,19 +270,60 @@ class ModuleRemoveCommandTest extends TestCase
     }
 
     /**
-     * Composer also removes what only the removed module required. Its patches and folder
-     * would stay behind, so the developer decides about it first.
+     * Composer also removes what only the removed module required, through any package in
+     * between. Its patches and folder would stay behind, so Composer is asked first what it
+     * would remove, and the developer decides.
      */
     public function test_a_module_that_would_take_another_with_it_is_not_removed(): void
     {
-        $this->files->put($this->appPath.'/composer.json', '{"require": {"saucebase/api-tokens": "*", "saucebase/guide": "*"}}');
-        Process::fake();
+        $this->files->put($this->appPath.'/modules/guide/patches/user.patch', '');
+        Process::fake(fn (PendingProcess $p) => in_array('--dry-run', $p->command, true)
+            ? Process::result(errorOutput: "  - Removing saucebase/guide (1.0.0)\n  - Removing acme/bridge (1.0.0)\n  - Removing saucebase/auth (v3.10.5)\n")
+            : Process::result());
 
-        $this->artisan('saucebase:module-remove', ['module' => 'api-tokens'])
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
             ->expectsOutputToContain('composer require saucebase/auth')
             ->assertFailed();
 
-        Process::assertNothingRan();
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'remove', 'saucebase/guide', '--dry-run', '--no-ansi', '--no-interaction', '--no-scripts']);
+        Process::assertRanTimes(fn () => true, 1);
+    }
+
+    public function test_when_composer_cannot_say_what_it_would_remove_nothing_changes(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/patches/user.patch', '');
+        Process::fake(fn () => Process::result(exitCode: 2));
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertFailed();
+
+        Process::assertRanTimes(fn () => true, 1);
+    }
+
+    /** A patch that was not copied would never be checked, and the module would go with it still applied. */
+    public function test_a_patch_that_cannot_be_copied_stops_the_removal(): void
+    {
+        symlink($this->appPath.'/nowhere', $this->appPath.'/modules/guide/patches/broken.patch');
+        Process::fake();
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('Nothing was changed')
+            ->assertFailed();
+
+        Process::assertNotRan(fn (PendingProcess $p) => $p->command[0] === 'git' || ! in_array('--dry-run', $p->command, true));
+    }
+
+    /** `saucebase:module-setup` copied the module's assets to public/modules: they go with it. */
+    public function test_the_modules_published_assets_are_removed(): void
+    {
+        $this->files->ensureDirectoryExists($this->appPath.'/public/modules/guide');
+        $this->files->put($this->appPath.'/public/modules/guide/logo.svg', '');
+        $this->files->ensureDirectoryExists($this->appPath.'/public/modules/auth');
+        $this->composerRemoves('guide');
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
+
+        $this->assertDirectoryDoesNotExist($this->appPath.'/public/modules/guide');
+        $this->assertDirectoryExists($this->appPath.'/public/modules/auth');
     }
 
     /** Composer skips an event the app has no script for; asked for by name, it fails. */
@@ -304,7 +345,7 @@ class ModuleRemoveCommandTest extends TestCase
         $this->files->deleteDirectory($this->appPath.'/modules/guide');
 
         $this->artisan('saucebase:module-remove', ['module' => 'guide'])
-            ->expectsOutputToContain('composer dump-autoload')
+            ->expectsOutputToContain('composer run-script post-autoload-dump && composer run-script post-update-cmd')
             ->assertFailed();
     }
 

@@ -5,6 +5,7 @@ namespace Saucebase\Core\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
 use Saucebase\Core\Console\Traits\InstallsSaucebasePackages;
 use Saucebase\Core\ModuleTaskfile;
 
@@ -41,17 +42,6 @@ class ModuleRemoveCommand extends Command
             return self::FAILURE;
         }
 
-        // Composer also removes what only this module required, and would leave its patches
-        // and folder behind.
-        if (($orphans = $this->orphans($module, $locked)) !== []) {
-            $this->components->error("Composer would also remove what only {$module} requires. Decide about each first; to keep one: ".implode(', ', array_map(
-                fn (string $orphan): string => 'composer require '.$this->lockedPackages()[$orphan]['name'],
-                $orphans,
-            )).'.');
-
-            return self::FAILURE;
-        }
-
         // The developer's own work: never moved, and Composer's plugin refuses to delete it
         // once it has already rewritten composer.json.
         $folder = base_path("modules/{$module}");
@@ -62,13 +52,43 @@ class ModuleRemoveCommand extends Command
             return self::FAILURE;
         }
 
+        // Composer also removes what only this module required, through any package in between,
+        // and would leave its patches and folder behind. So it is asked what it would remove.
+        $dryRun = Process::path(base_path())->forever()->run(['composer', 'remove', $package, '--dry-run', '--no-ansi', '--no-interaction', '--no-scripts']);
+
+        if ($dryRun->failed()) {
+            $this->components->error('Nothing was changed. Composer could not work out the removal: '.trim($dryRun->errorOutput()));
+
+            return self::FAILURE;
+        }
+
+        preg_match_all('/^\s*- Removing (\S+)/m', $dryRun->output().$dryRun->errorOutput(), $removing);
+        $others = array_diff(array_intersect($removing[1], array_column($this->lockedPackages(), 'name')), [$package]);
+
+        if ($others !== []) {
+            $this->components->error("Composer would also remove what only {$module} requires. Decide about each first; to keep one: ".implode(', ', array_map(
+                fn (string $name): string => "composer require {$name}",
+                $others,
+            )).'.');
+
+            return self::FAILURE;
+        }
+
         // Worked on from a copy: Composer deletes the module, patch files included, and they
         // are needed again to put the app back when it then fails.
         $copies = sys_get_temp_dir().'/saucebase-patches-'.uniqid();
-        (new Filesystem)->copyDirectory("{$folder}/patches", $copies);
+        rescue(fn () => (new Filesystem)->copyDirectory("{$folder}/patches", $copies), report: false);
+        $patches = glob("{$copies}/*.patch") ?: [];
 
         try {
-            return $this->remove($module, $package, glob("{$copies}/*.patch") ?: []);
+            // A patch that was not copied would never be checked.
+            if (count($patches) !== count(glob("{$folder}/patches/*.patch") ?: [])) {
+                $this->components->error("Nothing was changed. The patches in modules/{$module}/patches could not be read.");
+
+                return self::FAILURE;
+            }
+
+            return $this->remove($module, $package, $patches);
         } finally {
             (new Filesystem)->deleteDirectory($copies);
         }
@@ -132,13 +152,22 @@ class ModuleRemoveCommand extends Command
         // asked for one by name.
         $defined = json_decode((string) @file_get_contents(base_path('composer.json')), true)['scripts'] ?? [];
 
-        foreach (array_intersect(['post-autoload-dump', 'post-update-cmd'], array_keys($defined)) as $script) {
+        $scripts = array_values(array_intersect(['post-autoload-dump', 'post-update-cmd'], array_keys($defined)));
+
+        foreach ($scripts as $index => $script) {
             if (! $this->composer('run-script', $script, '--no-interaction')) {
-                $this->components->error("{$module} is removed, but Composer's scripts failed. Run: composer dump-autoload");
+                // The failed one and those after it: all of what Composer would have run.
+                $this->components->error("{$module} is removed, but the app's {$script} script failed. Once fixed, run: ".implode(' && ', array_map(
+                    fn (string $left): string => "composer run-script {$left}",
+                    array_slice($scripts, $index),
+                )));
 
                 return self::FAILURE;
             }
         }
+
+        // What `saucebase:module-setup` copied from the module's resources/assets.
+        (new Filesystem)->deleteDirectory(public_path('modules/'.Str::kebab($module)));
 
         $this->components->info("Removed {$module}. Its tables and settings are still in the database.");
 
@@ -149,22 +178,6 @@ class ModuleRemoveCommand extends Command
         $this->components->bulletList(['Then update the frontend: npm install && npm run build']);
 
         return self::SUCCESS;
-    }
-
-    /**
-     * The modules only this one needs: not required by the app itself, nor by another module.
-     *
-     * @param  array<string, string[]>  $locked
-     * @return string[]
-     */
-    private function orphans(string $module, array $locked): array
-    {
-        $root = json_decode((string) @file_get_contents(base_path('composer.json')), true) ?? [];
-        $own = array_keys(($root['require'] ?? []) + ($root['require-dev'] ?? []));
-
-        return array_values(array_filter($locked[$module], fn (string $required): bool => isset($locked[$required])
-            && ! in_array($this->lockedPackages()[$required]['name'], $own, true)
-            && array_keys(array_filter($locked, fn (array $requires): bool => in_array($required, $requires, true))) === [$module]));
     }
 
     /**
