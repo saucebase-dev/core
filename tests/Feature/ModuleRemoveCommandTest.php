@@ -91,7 +91,7 @@ class ModuleRemoveCommandTest extends TestCase
         $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
 
         $this->assertSame(['git apply --check', 'git apply', 'composer remove', 'composer run-script', 'composer run-script'], $order);
-        Process::assertRan(fn (PendingProcess $p) => $p->command === ['git', 'apply', '--whitespace=nowarn', '--reverse', $patch]);
+        Process::assertRan(fn (PendingProcess $p) => array_slice($p->command, 0, 4) === ['git', 'apply', '--whitespace=nowarn', '--reverse'] && basename($p->command[4]) === 'user.patch');
     }
 
     /**
@@ -164,30 +164,95 @@ class ModuleRemoveCommandTest extends TestCase
         Process::assertNothingRan();
     }
 
-    /** Composer writes composer.json and the lock before it fails: both are put back, and the patches too. */
+    /**
+     * Composer writes composer.json and the lock before it fails: both are put back, and the
+     * patches too. By then Composer may have deleted the module, patch files included, so they
+     * are put back from a copy taken first.
+     */
     public function test_when_composer_fails_the_app_is_put_back_as_it_was(): void
     {
-        $patch = $this->appPath.'/modules/guide/patches/user.patch';
-        $this->files->put($patch, '');
+        $this->files->put($this->appPath.'/modules/guide/patches/user.patch', 'the patch');
         $lock = file_get_contents($this->appPath.'/composer.lock');
-        Process::fake(function (PendingProcess $p) {
+        $reapplied = [];
+        Process::fake(function (PendingProcess $p) use (&$reapplied) {
             if ($p->command[0] === 'composer' && $p->command[1] === 'remove') {
                 $this->files->put($this->appPath.'/composer.json', '{}');
                 $this->files->put($this->appPath.'/composer.lock', '{}');
+                $this->files->deleteDirectory($this->appPath.'/modules/guide');
 
                 return Process::result(exitCode: 2);
+            }
+
+            if ($p->command[0] === 'git' && ! in_array('--reverse', $p->command, true)) {
+                $reapplied[] = @file_get_contents((string) end($p->command));
             }
 
             return Process::result();
         });
 
-        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertFailed();
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('are back as they were')
+            ->assertFailed();
 
         $this->assertSame(self::COMPOSER, file_get_contents($this->appPath.'/composer.json'));
         $this->assertSame($lock, file_get_contents($this->appPath.'/composer.lock'));
         $this->assertSame(self::TASKFILE, file_get_contents($this->appPath.'/Taskfile.yml'));
-        Process::assertRan(fn (PendingProcess $p) => $p->command === ['git', 'apply', '--whitespace=nowarn', $patch]);
+        $this->assertSame(['the patch'], $reapplied);
         Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'install', '--no-interaction', '--no-scripts']);
+    }
+
+    public function test_a_patch_that_cannot_be_put_back_after_composer_fails_is_named(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/patches/user.patch', '');
+        Process::fake(fn (PendingProcess $p) => match (true) {
+            $p->command[0] === 'composer' && $p->command[1] === 'remove' => Process::result(exitCode: 2),
+            $p->command[0] === 'git' && ! in_array('--reverse', $p->command, true) => Process::result(exitCode: 1),
+            default => Process::result(),
+        });
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('saucebase:module-setup guide')
+            ->assertFailed();
+    }
+
+    /**
+     * Two patches of one module can touch the same lines: the earlier one reverses only once
+     * the later one is off. So each is checked in turn, not all against the patched files.
+     */
+    public function test_a_patch_that_reverses_only_after_a_later_one_is_reversed_in_turn(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/patches/1-user.patch', '');
+        $this->files->put($this->appPath.'/modules/guide/patches/2-user.patch', '');
+        $laterIsOff = false;
+        Process::fake(function (PendingProcess $p) use (&$laterIsOff) {
+            if ($p->command[0] !== 'git') {
+                return Process::result();
+            }
+
+            $patch = basename((string) end($p->command));
+            $laterIsOff = $laterIsOff || ($patch === '2-user.patch' && ! in_array('--check', $p->command, true));
+
+            return Process::result(exitCode: $patch === '1-user.patch' && ! $laterIsOff ? 1 : 0);
+        });
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
+    }
+
+    /** One patch is off when the next turns out stuck: it is put back, so nothing has changed. */
+    public function test_a_stuck_patch_puts_back_the_ones_already_reversed(): void
+    {
+        $this->files->put($this->appPath.'/modules/guide/patches/1-user.patch', '');
+        $this->files->put($this->appPath.'/modules/guide/patches/2-routes.patch', '');
+        Process::fake(fn (PendingProcess $p) => Process::result(
+            exitCode: $p->command[0] === 'git' && basename((string) end($p->command)) === '1-user.patch' ? 1 : 0,
+        ));
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])
+            ->expectsOutputToContain('guide/patches/1-user.patch')
+            ->assertFailed();
+
+        Process::assertRan(fn (PendingProcess $p) => $p->command[0] === 'git' && ! in_array('--reverse', $p->command, true) && basename((string) end($p->command)) === '2-routes.patch');
+        Process::assertNotRan(fn (PendingProcess $p) => $p->command[0] === 'composer');
     }
 
     /** A module of another vendor is removed by the name Composer knows it by. */

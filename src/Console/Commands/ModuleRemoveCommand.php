@@ -62,19 +62,43 @@ class ModuleRemoveCommand extends Command
             return self::FAILURE;
         }
 
-        // Last applied, first reversed. All checked before any is reversed: removing a module
-        // whose patch stays leaves app code naming classes that are gone.
-        $patches = array_reverse(glob("{$folder}/patches/*.patch") ?: []);
-        $stuck = array_values(array_filter($patches, fn (string $patch): bool => ! $this->gitApply($patch, '--reverse', '--check')));
-        $named = array_map(fn (string $patch): string => "{$module}/patches/".basename($patch), $stuck);
+        // Worked on from a copy: Composer deletes the module, patch files included, and they
+        // are needed again to put the app back when it then fails.
+        $copies = sys_get_temp_dir().'/saucebase-patches-'.uniqid();
+        (new Filesystem)->copyDirectory("{$folder}/patches", $copies);
 
+        try {
+            return $this->remove($module, $package, glob("{$copies}/*.patch") ?: []);
+        } finally {
+            (new Filesystem)->deleteDirectory($copies);
+        }
+    }
+
+    /** @param  string[]  $patches  Copies of the module's patches, in the order they were applied. */
+    private function remove(string $module, string $package, array $patches): int
+    {
+        // Last applied, first reversed, each checked in turn: two patches can touch the same
+        // lines, and the earlier one then reverses only once the later one is off.
+        $reversed = $stuck = [];
+
+        foreach (array_reverse($patches) as $patch) {
+            if ($this->gitApply($patch, '--reverse', '--check') && $this->gitApply($patch, '--reverse')) {
+                $reversed[] = $patch;
+            } else {
+                $stuck[] = "{$module}/patches/".basename($patch);
+            }
+        }
+
+        // Removing a module whose patch stays leaves app code naming classes that are gone.
         if ($stuck !== [] && ! $this->option('force')) {
-            $this->components->error('Nothing was changed. These patches can no longer be reversed, because the files they changed have changed since (a formatter is enough): '.implode(', ', $named).'. Undo their changes by hand, then run this again with --force.');
+            $back = $this->reapply($reversed);
+
+            $this->components->error(($back ? 'Nothing was changed. ' : '').'These patches can no longer be reversed, because the files they changed have changed since (a formatter is enough): '.implode(', ', $stuck).'. Undo their changes by hand, then run this again with --force.'
+                .($back ? '' : " The module's other patches are off: php artisan saucebase:module-setup {$module} puts them back."));
 
             return self::FAILURE;
         }
 
-        $reversed = array_values(array_filter(array_diff($patches, $stuck), fn (string $patch): bool => $this->gitApply($patch, '--reverse')));
         $saved = collect(['composer.json', 'composer.lock'])
             ->mapWithKeys(fn (string $file): array => [base_path($file) => @file_get_contents(base_path($file))]);
 
@@ -84,11 +108,12 @@ class ModuleRemoveCommand extends Command
             // Composer writes both files before it fails, and does not always put them back.
             $saved->filter(fn (string|false $contents): bool => $contents !== false)
                 ->each(fn (string $contents, string $path) => file_put_contents($path, $contents));
-            array_map(fn (string $patch): bool => $this->gitApply($patch), array_reverse($reversed));
             $installed = $this->composer('install', '--no-interaction', '--no-scripts');
+            $back = $this->reapply($reversed);
 
-            $this->components->error('Composer could not remove the module. composer.json, composer.lock and its patches are back as they were.'
-                .($installed ? '' : ' Composer could not reinstall vendor/ from them. Run: composer install'));
+            $this->components->error('Composer could not remove the module. composer.json and composer.lock '.($back ? 'and its patches ' : '').'are back as they were.'
+                .($installed ? '' : ' Composer could not reinstall vendor/ from them. Run: composer install')
+                .($back ? '' : " Its patches are not: php artisan saucebase:module-setup {$module}"));
 
             return self::FAILURE;
         }
@@ -112,7 +137,7 @@ class ModuleRemoveCommand extends Command
 
         $this->components->info("Removed {$module}. Its tables and settings are still in the database.");
 
-        foreach ($named as $patch) {
+        foreach ($stuck as $patch) {
             $this->components->warn("{$patch} was not reversed. Undo its change by hand.");
         }
 
@@ -166,6 +191,12 @@ class ModuleRemoveCommand extends Command
     private function composer(string ...$arguments): bool
     {
         return Process::path(base_path())->forever()->run(['composer', ...$arguments], $this->writeOutput(...))->successful();
+    }
+
+    /** @param  string[]  $reversed  In the order they were reversed. */
+    private function reapply(array $reversed): bool
+    {
+        return ! in_array(false, array_map(fn (string $patch): bool => $this->gitApply($patch), array_reverse($reversed)), true);
     }
 
     private function gitApply(string $patch, string ...$flags): bool
