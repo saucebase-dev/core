@@ -128,11 +128,16 @@ class ModuleRemoveCommand extends Command
 
         // The scripts `composer remove` would have run. The first clears Laravel's cached
         // list of packages, which still names the module's provider.
-        if (! $this->composer('run-script', 'post-autoload-dump', '--no-interaction')
-            || ! $this->composer('run-script', 'post-update-cmd', '--no-interaction')) {
-            $this->components->error("{$module} is removed, but Composer's scripts failed. Run: composer dump-autoload");
+        // Only those the app defines: Composer skips an event with no script, but fails when
+        // asked for one by name.
+        $defined = json_decode((string) @file_get_contents(base_path('composer.json')), true)['scripts'] ?? [];
 
-            return self::FAILURE;
+        foreach (array_intersect(['post-autoload-dump', 'post-update-cmd'], array_keys($defined)) as $script) {
+            if (! $this->composer('run-script', $script, '--no-interaction')) {
+                $this->components->error("{$module} is removed, but Composer's scripts failed. Run: composer dump-autoload");
+
+                return self::FAILURE;
+            }
         }
 
         $this->components->info("Removed {$module}. Its tables and settings are still in the database.");
