@@ -5,12 +5,20 @@ import {
     registerGlobalComponent,
     type GlobalComponentSlot,
 } from './globalComponents';
+import { registerCorners } from './corners';
 import {
     handleAction,
     registerAction,
     registerIcon,
     resolveIcon,
 } from './navigation';
+
+// Core's tests run without the framework installed: the corners' own rendering is covered
+// in an app, by the E2E tests of the modules that use them.
+vi.mock('vue', () => ({
+    defineComponent: (component: unknown) => component,
+    h: () => null,
+}));
 
 const Component = () => null;
 
@@ -44,6 +52,25 @@ describe('global components', () => {
             SameAsDefault,
             Last,
         ]);
+    });
+
+    it('keeps one entry when an edited component registers again', () => {
+        // The dev server re-reads an edited file into a new component for the same file.
+        // Left beside the old one, the server renders both and the browser hydrates one:
+        // the other stays on the page, dead, over the live one.
+        const before = { name: 'Launcher', __file: '/modules/x/Launcher.vue' };
+        const after = { name: 'Launcher', __file: '/modules/x/Launcher.vue' };
+        const other = { name: 'Other', __file: '/modules/x/Other.vue' };
+
+        registerGlobalComponent('dashboard::content.before', before);
+        registerGlobalComponent('dashboard::content.before', other);
+        registerGlobalComponent('dashboard::content.before', after);
+
+        expect(getGlobalComponents('dashboard::content.before')).toEqual([
+            other,
+            after,
+        ]);
+        expect(getGlobalComponents('dashboard::content.before')[1]).toBe(after);
     });
 
     it('keeps one entry when a component registers again', () => {
@@ -99,5 +126,17 @@ describe('navigation', () => {
         registerIcon('billing', Component);
 
         expect(resolveIcon('billing')).toBe(Component);
+    });
+});
+
+describe('the corners of the window', () => {
+    // The app's entry calls this once; in dev it can run again.
+    it('are registered once, after what modules put on the page', () => {
+        const before = getGlobalComponents('app::page.after').length;
+
+        registerCorners();
+        registerCorners();
+
+        expect(getGlobalComponents('app::page.after')).toHaveLength(before + 1);
     });
 });

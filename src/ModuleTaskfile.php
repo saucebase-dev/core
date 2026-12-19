@@ -41,6 +41,16 @@ class ModuleTaskfile
         file_put_contents($taskfile, substr($content, 0, $markerPosition).$entry.substr($content, $markerPosition));
     }
 
+    public static function remove(string $module): void
+    {
+        $taskfile = base_path('Taskfile.yml');
+        $content = file_exists($taskfile) ? file_get_contents($taskfile) : false;
+
+        if ($content !== false && str_contains($content, self::entry($module))) {
+            file_put_contents($taskfile, str_replace(self::entry($module), '', $content));
+        }
+    }
+
     /**
      * Replaces everything between the markers with these modules.
      *

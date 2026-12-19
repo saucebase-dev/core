@@ -10,7 +10,7 @@ import AppSidebar from './AppSidebar';
 
 /**
  * The signed-in app's main navigation, beside every page. Its items come from the server
- * (the `navigation` page prop): core gives Welcome and the help links, modules add
+ * (the `navigation` page prop): core gives Dashboard, modules add
  * theirs.
  *
  * Collapses to icons on desktop and to a sheet on mobile; the trigger toggles it.
@@ -56,11 +56,8 @@ export const SignedIn = meta.story({
             within(canvas.getByTestId('app-brand')).getByRole('link'),
         ).toHaveAccessibleName('Saucebase');
         await expect(
-            canvas.getByRole('link', { name: /Welcome/ }),
+            canvas.getByRole('link', { name: /Dashboard/ }),
         ).toHaveAttribute('data-active', 'true');
-        await expect(
-            canvas.getByRole('link', { name: /Documentation/ }),
-        ).toBeVisible();
         await expect(canvas.queryByRole('link', { name: /Admin/ })).toBeNull();
         await expect(canvas.getByTestId('user-menu-name')).toHaveTextContent(
             'Ada',
@@ -70,7 +67,15 @@ export const SignedIn = meta.story({
 
 /** Every item type a module can add: labels, badges, children, external links. Not what a real user sees. */
 export const AllItemTypes = meta.story({
-    parameters: { inertia: { navigation: itemTypes, auth: { user } } },
+    parameters: {
+        inertia: { navigation: itemTypes, auth: { user } },
+        // Fails on contrast too: the Admin link's palette colour must read on its tint.
+        // `list` stays off: a label renders a div straight inside the menu's ul, a fix of its own.
+        a11y: {
+            test: 'error',
+            config: { rules: [{ id: 'list', enabled: false }] },
+        },
+    },
     play: async ({ canvas }) => {
         await expect(canvas.getByText('Platform')).toBeVisible();
         await expect(canvas.getByText('3')).toBeVisible();
@@ -103,6 +108,19 @@ export const UserMenuItemTypes = meta.story({
     },
 });
 
+/** The same items in the dark theme, where the Admin link has its own colours. */
+export const AllItemTypesDark = meta.story({
+    parameters: {
+        inertia: { navigation: itemTypes, auth: { user } },
+        // As AllItemTypes: fails on contrast, `list` off for the label's div.
+        a11y: {
+            test: 'error',
+            config: { rules: [{ id: 'list', enabled: false }] },
+        },
+    },
+    globals: { theme: 'dark' },
+});
+
 /** A guest: no user menu. */
 export const SignedOut = meta.story({
     parameters: { inertia: { navigation, auth: { user: null } } },
@@ -132,7 +150,7 @@ export const ClickingALink = meta.story({
     play: async ({ canvas, userEvent }) => {
         await expect(window.location.href).toBe(frameUrl);
 
-        await userEvent.click(canvas.getByRole('link', { name: /Welcome/ }));
+        await userEvent.click(canvas.getByRole('link', { name: /Dashboard/ }));
         await new Promise((resolve) => setTimeout(resolve, 500));
 
         await expect(document.body.querySelector('iframe')).toBeNull();

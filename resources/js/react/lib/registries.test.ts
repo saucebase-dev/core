@@ -5,12 +5,17 @@ import {
     registerGlobalComponent,
     type GlobalComponentSlot,
 } from './globalComponents';
+import { registerCorners } from './corners';
 import {
     handleAction,
     registerAction,
     registerIcon,
     resolveIcon,
 } from './navigation';
+
+// Core's tests run without the framework installed: the corners' own rendering is covered
+// in an app, by the E2E tests of the modules that use them.
+vi.mock('react', () => ({ createElement: () => null, Fragment: null }));
 
 const Component = () => null;
 
@@ -99,5 +104,17 @@ describe('navigation', () => {
         registerIcon('billing', Component);
 
         expect(resolveIcon('billing')).toBe(Component);
+    });
+});
+
+describe('the corners of the window', () => {
+    // The app's entry calls this once; in dev it can run again.
+    it('are registered once, after what modules put on the page', () => {
+        const before = getGlobalComponents('app::page.after').length;
+
+        registerCorners();
+        registerCorners();
+
+        expect(getGlobalComponents('app::page.after')).toHaveLength(before + 1);
     });
 });

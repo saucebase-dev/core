@@ -66,10 +66,13 @@ const nameStyle = computed(() => ({
                 class="text-center leading-[1.3] font-black -tracking-widest whitespace-nowrap select-none [text-box:trim-end_text_alphabetic]"
                 :style="nameStyle"
                 data-testid="footer-watermark"
+                aria-hidden="true"
             >
-                <span class="text-foreground/10 inline-block pr-[0.1em]">
-                    {{ name }}
-                </span>
+                <!-- Drawn by ::before: decoration, so contrast checkers measure no text here. -->
+                <span
+                    class="text-foreground/10 inline-block pr-[0.1em] before:content-[attr(data-name)]"
+                    :data-name="name"
+                />
             </p>
         </div>
     </footer>

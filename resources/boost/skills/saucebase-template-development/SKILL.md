@@ -37,7 +37,7 @@ The recipe writes it: `type: saucebase-template`, `require` = core and every Sau
 - Refused: `composer.json`, `composer.lock`, `.env*`. `stubs/.env.example` is allowed: its missing keys are added to the app's `.env`.
 - Import app code in stubs through `@/…`.
 - Only replace what the template must. A stub is copied once; later template releases never reach existing apps.
-- Most templates replace the starter kit's `routes/navigation.php` (its GitHub and Documentation links, "Welcome" for the dashboard) and `resources/js/{stack}/components/Footer.vue` (its credit), besides the home page and `routes/web.php`.
+- Most templates replace the starter kit's `routes/navigation.php` and `resources/js/{stack}/components/Footer.vue` (its credit), besides the home page and `routes/web.php`.
 
 ## Data
 

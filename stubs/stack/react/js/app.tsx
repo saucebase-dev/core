@@ -12,6 +12,7 @@ import { initializeModals } from '@saucebase/core/lib/modal';
 import { siteTitle } from '@saucebase/core/lib/settings';
 import { ziggyForServer } from '@saucebase/core/lib/ziggy';
 import { I18nProvider } from '@saucebase/react/i18n';
+import { registerCorners } from '@saucebase/react/lib/corners';
 import { getGlobalComponents } from '@saucebase/react/lib/globalComponents';
 import {
     discoverModuleSetups,
@@ -39,6 +40,9 @@ if (!isServer) {
 }
 
 registerNavigationDefaults();
+
+// The window's corners (`app::corner.*`), where modules float a bubble or an alert.
+registerCorners();
 
 const moduleSetups = discoverModuleSetups();
 

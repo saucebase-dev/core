@@ -63,7 +63,7 @@ export function ModuleModal({ selectedMod, onClose }: ModuleModalProps) {
                                 {mod.title}
                             </DialogTitle>
                             {mod.added && (
-                                <Badge className="bg-success/10 text-success border-transparent">
+                                <Badge className="border-success/40 text-success bg-transparent">
                                     {t('Installed')}
                                 </Badge>
                             )}
