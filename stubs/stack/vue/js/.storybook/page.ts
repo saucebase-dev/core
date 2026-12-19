@@ -43,32 +43,15 @@ export const user = {
 // Core's own navigation (stubs/app/routes/navigation.php) as the server shares it to a
 // signed-in user on the dashboard. Modules add their items (Settings, Log out…) to these groups.
 const welcome = {
-    title: 'Welcome',
+    title: 'Dashboard',
     slug: 'dashboard',
     url: '/dashboard',
     icon: 'dashboard',
     active: true,
 };
 
-// Plain links, which leave the app: `#`, so a click in a story goes nowhere.
-const secondary = [
-    {
-        title: 'Star us on Github',
-        slug: 'github',
-        url: '#',
-        icon: 'github',
-        external: true,
-        newPage: true,
-    },
-    {
-        title: 'Documentation',
-        slug: 'documentation',
-        url: '#',
-        icon: 'documentation',
-        external: true,
-        newPage: true,
-    },
-];
+// The starter kit has none: a module or the app adds its own.
+const secondary: never[] = [];
 
 export const navigation = { main: [welcome], secondary, user: [] };
 

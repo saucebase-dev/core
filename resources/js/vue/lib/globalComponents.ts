@@ -15,14 +15,23 @@ export function registerGlobalComponent(
     component: Component,
     { order = 100 }: { order?: number } = {},
 ): void {
-    // Registering again replaces: the dev server re-runs module setups on the server.
+    // Registering again replaces: the dev server re-runs module setups on the server, and
+    // re-reads an edited file into a new component. Vue names the file in dev (`__file`).
     const entries = (slots.get(slot) ?? []).filter(
-        (entry) => entry.component !== component,
+        (entry) =>
+            entry.component !== component &&
+            !sameFile(entry.component, component),
     );
     const at = entries.findIndex((entry) => entry.order > order);
 
     entries.splice(at === -1 ? entries.length : at, 0, { component, order });
     slots.set(slot, entries);
+}
+
+function sameFile(a: Component, b: Component): boolean {
+    const file = (b as { __file?: string }).__file;
+
+    return file !== undefined && (a as { __file?: string }).__file === file;
 }
 
 export function getGlobalComponents(slot: GlobalComponentSlot): Component[] {

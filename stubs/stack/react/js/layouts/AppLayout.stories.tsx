@@ -1,6 +1,6 @@
 import { navigation, user } from '@/.storybook/page';
 import preview from '@/.storybook/preview';
-import { expect, waitFor } from 'storybook/test';
+import { expect, waitFor, within } from 'storybook/test';
 import AppLayout from './AppLayout';
 
 /**
@@ -53,7 +53,12 @@ export const Default = meta.story({
         return () => localStorage.removeItem('sidebar:width');
     },
     play: async ({ canvas, canvasElement }) => {
-        await expect(canvas.getByText('Dashboard')).toBeVisible();
+        // In the breadcrumb: the sidebar has a Dashboard link too.
+        await expect(
+            within(
+                canvas.getByRole('navigation', { name: /breadcrumb/i }),
+            ).getByText('Dashboard'),
+        ).toBeVisible();
         await expect(
             canvas.queryByRole('separator', { name: 'Resize sidebar' }),
         ).toBeNull();

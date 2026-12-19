@@ -14,7 +14,7 @@ use Saucebase\Core\Navigation\Section;
 |
 */
 
-Navigation::add('Welcome', fn () => route('dashboard'), function (Section $section) {
+Navigation::add('Dashboard', fn () => route('dashboard'), function (Section $section) {
     $section->attributes([
         'group' => 'main',
         'slug' => 'dashboard',
@@ -22,36 +22,6 @@ Navigation::add('Welcome', fn () => route('dashboard'), function (Section $secti
         'order' => 0,
     ]);
 });
-
-Navigation::add(
-    'Star us on Github',
-    'https://github.com/saucebase-dev/saucebase',
-    function (Section $section) {
-        $section->attributes([
-            'group' => 'secondary',
-            'slug' => 'github',
-            'icon' => 'github',
-            'external' => true,
-            'newPage' => true,
-            'order' => 0,
-        ]);
-    }
-);
-
-Navigation::add(
-    'Documentation',
-    'https://docs.saucebase.dev/',
-    function (Section $section) {
-        $section->attributes([
-            'group' => 'secondary',
-            'slug' => 'documentation',
-            'icon' => 'documentation',
-            'external' => true,
-            'newPage' => true,
-            'order' => 0,
-        ]);
-    }
-);
 
 Navigation::addWhen(
     fn () => Auth::user()?->can('access admin panel') ?? false,
