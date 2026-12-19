@@ -19,7 +19,7 @@ class ModuleRemoveCommandTest extends TestCase
 
     private const TASKFILE = "includes:\n    # ── BEGIN MODULES\n    auth:\n        taskfile: ./modules/auth/Taskfile.yml\n        optional: true\n    guide:\n        taskfile: ./modules/guide/Taskfile.yml\n        optional: true\n    # ── END MODULES\n\ntasks:\n    # kept\n";
 
-    private const COMPOSER = '{"require": {"saucebase/auth": "*", "saucebase/api-tokens": "*", "saucebase/guide": "*"}}';
+    private const COMPOSER = '{"require": {"saucebase/auth": "*", "saucebase/api-tokens": "*", "saucebase/guide": "*"}, "scripts": {"post-autoload-dump": [], "post-update-cmd": []}}';
 
     protected function setUp(): void
     {
@@ -283,6 +283,18 @@ class ModuleRemoveCommandTest extends TestCase
             ->assertFailed();
 
         Process::assertNothingRan();
+    }
+
+    /** Composer skips an event the app has no script for; asked for by name, it fails. */
+    public function test_only_the_scripts_the_app_defines_are_run(): void
+    {
+        $this->files->put($this->appPath.'/composer.json', '{"require": {"saucebase/guide": "*"}, "scripts": {"post-autoload-dump": []}}');
+        $this->composerRemoves('guide');
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
+
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'run-script', 'post-autoload-dump', '--no-interaction']);
+        Process::assertNotRan(fn (PendingProcess $p) => in_array('post-update-cmd', $p->command, true));
     }
 
     /** The scripts rebuild what the app boots from: a failure there is not a success. */
