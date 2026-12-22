@@ -41,7 +41,7 @@ const meta = preview.meta({
 });
 export default meta;
 
-/** Within its bounds. + adds one. */
+/** Within its bounds. + adds one. The browser draws no arrows of its own. */
 export const Default = meta.story({
     play: async ({ canvas, userEvent }) => {
         const input = canvas.getByRole('spinbutton', { name: 'Seats' });
@@ -51,6 +51,7 @@ export const Default = meta.story({
         );
 
         await expect(input).toHaveValue(6);
+        await expect(getComputedStyle(input).appearance).toBe('textfield');
     },
 });
 
