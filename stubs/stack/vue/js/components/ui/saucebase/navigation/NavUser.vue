@@ -107,7 +107,7 @@ function handleClick(item: MenuItem, event: MouseEvent) {
                                 {{ firstName }}
                             </span>
                             <span
-                                class="truncate text-xs text-muted-foreground"
+                                class="text-muted-foreground truncate text-xs"
                                 data-testid="user-menu-subtitle"
                             >
                                 <GlobalComponents

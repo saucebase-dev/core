@@ -16,6 +16,9 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import type { User } from '@/types';
+import { Link } from '@inertiajs/react';
+import type { MenuItem } from '@saucebase/core/types';
 import { useSettings } from '@saucebase/react/hooks/useSettings';
 import { settingsHref } from '@saucebase/react/hooks/useSettingsModal';
 import { useT } from '@saucebase/react/i18n';
@@ -24,11 +27,8 @@ import {
     hasGlobalComponent,
 } from '@saucebase/react/lib/globalComponents';
 import { handleAction } from '@saucebase/react/lib/navigation';
-import type { User } from '@/types';
-import type { MenuItem } from '@saucebase/core/types';
-import { Link } from '@inertiajs/react';
-import type { ComponentProps } from 'react';
 import { ChevronsUpDown, UserCircle } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import NavIcon from './NavIcon';
 import { getBadgeConfig, NavBadge } from './NavItem';
 
@@ -110,7 +110,9 @@ export default function NavUser({ user, items }: NavUserProps) {
     const firstName = user.name.split(' ')[0];
 
     // A module may show something else under the name, such as the user's plan.
-    const subtitleIsClaimed = hasGlobalComponent('dashboard::user-menu.subtitle');
+    const subtitleIsClaimed = hasGlobalComponent(
+        'dashboard::user-menu.subtitle',
+    );
 
     const userInitials = user.name
         .split(' ')
