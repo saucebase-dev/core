@@ -4,8 +4,11 @@ namespace Saucebase\Core\Tests\Feature;
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Saucebase\Core\Tests\TestCase;
 
 /**
@@ -186,6 +189,77 @@ class ModuleInstallCommandTest extends TestCase
         $this->artisan('saucebase:module-install', ['modules' => ['blog']])->assertFailed();
 
         Process::assertDidntRun(fn (PendingProcess $p) => in_array('saucebase:module-setup', $p->command, true));
+    }
+
+    /** Composer's own words, as it prints them to a pipe 80 columns wide: messages are cut mid-word. */
+    #[DataProvider('composerFailures')]
+    public function test_a_failed_require_says_why(string $stderr, string $reason): void
+    {
+        $columns = getenv('COLUMNS');
+        putenv('COLUMNS=80');
+
+        try {
+            Process::fake(fn (PendingProcess $p) => $p->command[1] === 'require'
+                ? Process::result(errorOutput: $stderr, exitCode: 1)
+                : Process::result());
+
+            $exit = Artisan::call('saucebase:module-install', ['modules' => ['ai-chat']]);
+        } finally {
+            putenv($columns === false ? 'COLUMNS' : "COLUMNS={$columns}");
+        }
+
+        $this->assertSame(1, $exit);
+        // The error alone, after what Composer streamed.
+        $error = Str::after(Artisan::output(), 'Composer could not install the modules.');
+        $this->assertSame(trim("{$reason} Nothing was changed: composer.json, composer.lock and modules/ are back as they were."), trim($error));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function composerFailures(): array
+    {
+        $blank = str_repeat(' ', 79);
+        $exception = fn (string $file, string ...$rows): string => "\nIn {$file} line 421:\n{$blank}\n"
+            .implode('', array_map(fn (string $row): string => str_pad("  {$row}", 79)."\n", $rows))
+            ."{$blank}\n\nrequire [--dev] [--dry-run] [--] [<packages>...]\n\n";
+        $progress = "./composer.json has been updated\nRunning composer update saucebase/ai-chat\nLoading composer repositories with package information\nUpdating dependencies\n";
+
+        return [
+            'an exception thrown by a plugin' => [
+                $progress."Package operations: 1 install, 0 updates, 0 removals\n".$exception('Installer.php',
+                    "saucebase/ai-chat does not support react. Check the module's documentation ",
+                    'for framework support.'),
+                "saucebase/ai-chat does not support react. Check the module's documentation for framework support.",
+            ],
+            'an unknown package, cut mid-word' => [
+                $exception('PackageDiscoveryTrait.php',
+                    'Could not find a matching version of package saucebase/ai-chat. Check the p',
+                    'ackage spelling and your version constraint'),
+                'Could not find a matching version of package saucebase/ai-chat. Check the package spelling and your version constraint.',
+            ],
+            'colored output' => [
+                "\n\e[33mIn Installer.php line 5:\e[39m\n\e[37;41m             \e[39;49m\n\e[37;41m  Not here.  \e[39;49m\n\e[37;41m             \e[39;49m\n\n\e[32mrequire [--dev]\e[39m\n",
+                'Not here.',
+            ],
+            'a resolver conflict' => [
+                $progress."Your requirements could not be resolved to an installable set of packages.\n\n  Problem 1\n    - Root composer.json requires saucebase/ai-chat ^9, found saucebase/ai-chat[1.0.0, 1.1.0] but it does not match the constraint.\n\n\nInstallation failed, reverting ./composer.json and ./composer.lock to their original content.\n",
+                'Your requirements could not be resolved to an installable set of packages. Problem 1 - Root composer.json requires saucebase/ai-chat ^9, found saucebase/ai-chat[1.0.0, 1.1.0] but it does not match the constraint.',
+            ],
+            'a failed login, without its credentials' => [
+                $exception('AuthHelper.php',
+                    "The 'https://me:s3cret@repo.test/p.json?access_token=abc123&v=1' URL requir",
+                    'ed authentication (HTTP 401).'),
+                "The 'https://***@repo.test/p.json?access_token=***&v=1' URL required authentication (HTTP 401).",
+            ],
+            'anything else: its last lines' => [
+                $progress."Generating autoload files\n> php artisan boom\nboom failed\nScript php artisan boom handling the post-autoload-dump event returned with error code 3\n",
+                '> php artisan boom boom failed Script php artisan boom handling the post-autoload-dump event returned with error code 3.',
+            ],
+            'a PHP error in Composer, without its stack trace' => [
+                "Fatal error: Cannot redeclare class Acme\\Plugin in PluginManager.php on line 1\nStack trace:\n#0 PluginManager.php(305): eval()\n#1 Factory.php(457): load()\n#2 composer.phar(29): require()\n#3 {main}\n",
+                'Fatal error: Cannot redeclare class Acme\\Plugin in PluginManager.php on line 1.',
+            ],
+            'no output' => ['', ''],
+        ];
     }
 
     public function test_with_no_names_it_offers_the_modules_not_yet_installed(): void
