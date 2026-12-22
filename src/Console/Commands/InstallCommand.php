@@ -147,7 +147,7 @@ class InstallCommand extends Command
     {
         $existing = [];
 
-        foreach ($files->allFiles($stubs) as $file) {
+        foreach ($files->allFiles($stubs, hidden: true) as $file) {
             if ($files->exists($this->laravel->basePath($file->getRelativePathname()))) {
                 $existing[] = $file->getRelativePathname();
             }

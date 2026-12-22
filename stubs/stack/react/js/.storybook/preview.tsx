@@ -1,16 +1,16 @@
+import { registerNavigationDefaults } from '@/lib/navigation';
 import '@css/app.css';
 import { App, router } from '@inertiajs/react';
 import { ModalStackProvider } from '@inertiaui/modal-react';
+import { I18nProvider } from '@saucebase/react/i18n';
 import addonA11y from '@storybook/addon-a11y';
 import addonDocs from '@storybook/addon-docs';
 import addonThemes, { withThemeByClassName } from '@storybook/addon-themes';
 import addonVitest from '@storybook/addon-vitest';
-import { action } from 'storybook/actions';
+import { definePreview } from '@storybook/react-vite';
 import addonPseudoStates from 'storybook-addon-pseudo-states';
 import addonTagBadges from 'storybook-addon-tag-badges';
-import { definePreview } from '@storybook/react-vite';
-import { registerNavigationDefaults } from '@/lib/navigation';
-import { I18nProvider } from '@saucebase/react/i18n';
+import { action } from 'storybook/actions';
 import { DocsThemeContainer } from './docs-theme';
 import { page } from './page';
 
