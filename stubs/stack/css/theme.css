@@ -47,6 +47,7 @@
     --font-mono: "JetBrains Mono", monospace;
     --font-body: var(--font-sans);
     --radius: 0.625rem;
+    --button-edge: 3px;
     --shadow-offset-x: 0px;
     --shadow-offset-y: 1px;
     --shadow-blur: 2px;
