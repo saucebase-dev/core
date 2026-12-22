@@ -65,7 +65,7 @@ function nudge(by: number): void {
         tabindex="0"
         :class="contained ? 'absolute' : 'fixed'"
         data-testid="sidebar-resize"
-        class="after:bg-sidebar-border inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block peer-data-[state=collapsed]:hidden"
+        class="after:bg-sidebar-border inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden peer-data-[state=collapsed]:hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block"
         @pointerdown="start"
         @pointermove="move"
         @pointerup="resizing = false"

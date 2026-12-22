@@ -1,25 +1,25 @@
+import { registerNavigationDefaults } from '@/lib/navigation';
 import '@css/app.css';
 import { App, router, usePage } from '@inertiajs/vue3';
+import { resolveLanguage } from '@saucebase/vue/lib/language';
 import addonA11y from '@storybook/addon-a11y';
 import addonDocs from '@storybook/addon-docs';
 import addonThemes, { withThemeByClassName } from '@storybook/addon-themes';
 import addonVitest from '@storybook/addon-vitest';
-import { action } from 'storybook/actions';
+import { definePreview, setup } from '@storybook/vue3-vite';
+import { i18nVue } from 'laravel-vue-i18n';
 import addonPseudoStates from 'storybook-addon-pseudo-states';
 import addonTagBadges from 'storybook-addon-tag-badges';
-import { definePreview, setup } from '@storybook/vue3-vite';
+import { action } from 'storybook/actions';
 import {
     defineComponent,
     h,
     inject,
     provide,
+    type Component,
     type DefineComponent,
     type InjectionKey,
-    type Component,
 } from 'vue';
-import { registerNavigationDefaults } from '@/lib/navigation';
-import { resolveLanguage } from '@saucebase/vue/lib/language';
-import { i18nVue } from 'laravel-vue-i18n';
 import { DocsThemeContainer } from './docs-theme';
 import { page } from './page';
 

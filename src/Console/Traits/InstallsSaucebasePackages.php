@@ -5,6 +5,7 @@ namespace Saucebase\Core\Console\Traits;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
+use Symfony\Component\Console\Terminal;
 use Symfony\Component\Process\Process as SymfonyProcess;
 
 /**
@@ -18,7 +19,7 @@ trait InstallsSaucebasePackages
      * the lock: composer.json, composer.lock and modules/ are put back here either way.
      *
      * @param  string[]  $packages  vendor/name
-     * @return string|null Null once installed; otherwise what the failure left, for the error.
+     * @return string|null Null once installed; otherwise Composer's reason and what the failure left, for the error.
      */
     protected function requirePackages(array $packages): ?string
     {
@@ -26,9 +27,12 @@ trait InstallsSaucebasePackages
             ->mapWithKeys(fn (string $file) => [base_path($file) => @file_get_contents(base_path($file))]);
         $modules = $this->moduleFolders();
 
-        if (Process::path(base_path())->forever()
-            ->run(['composer', 'require', ...$packages, '--no-interaction'], $this->writeOutput(...))
-            ->successful()) {
+        // Composer wraps an exception at the terminal's width: told which, it can be unwrapped.
+        $columns = (new Terminal)->getWidth();
+        $required = Process::path(base_path())->forever()->env(['COLUMNS' => (string) $columns])
+            ->run(['composer', 'require', ...$packages, '--no-interaction'], $this->writeOutput(...));
+
+        if ($required->successful()) {
             return null;
         }
 
@@ -45,9 +49,42 @@ trait InstallsSaucebasePackages
             (new Filesystem)->deleteDirectory(base_path("modules/{$folder}"));
         }
 
-        return $reinstalled
+        return $this->composerReason($required->errorOutput(), $columns).($reinstalled
             ? 'Nothing was changed: composer.json, composer.lock and modules/ are back as they were.'
-            : 'composer.json, composer.lock and modules/ are back as they were, but Composer could not reinstall vendor/ from them. Run: composer install';
+            : 'composer.json, composer.lock and modules/ are back as they were, but Composer could not reinstall vendor/ from them. Run: composer install');
+    }
+
+    /**
+     * Why Composer failed, on one line and ending in a space, or '' when it did not say.
+     * Its stderr also holds its progress and usage, so only the part that explains is kept.
+     */
+    private function composerReason(string $stderr, int $columns): string
+    {
+        $stderr = (string) preg_replace('/\e\[[0-9;]*m/', '', $stderr);
+
+        if (preg_match_all('/^In .+ line (?:\d+|n\/a):\R((?: {2}.*\R)+)/m', $stderr, $exceptions)) {
+            // Symfony Console's box: two spaces each side, cut at the width even mid-word.
+            $reason = collect(explode("\n", implode("\n", $exceptions[1])))
+                ->map(fn (string $row): string => rtrim(substr($row, 2)))
+                ->map(fn (string $row): string => mb_strwidth($row) === $columns - 5 ? $row : "{$row} ")
+                ->implode('');
+        } elseif (preg_match('/^Your requirements could not be resolved.*?(?=^Installation failed, reverting|\z)/ms', $stderr, $conflict)) {
+            $reason = $conflict[0];
+        } else {
+            $reason = collect(explode("\n", $stderr))
+                ->reject(fn (string $line): bool => trim($line) === '' || preg_match('/^(require \[|Installation failed, reverting|Stack trace:|#\d+ )/', $line) === 1)
+                ->take(-3)->implode(' ');
+        }
+
+        // Composer hides most credentials itself, but not what a plugin or script prints.
+        $reason = Str::squish((string) preg_replace(
+            ['#://[^/\s]+@#', '/([?&][\w-]*(?:token|key|secret|password)=)[^&\s\'"]+/i'],
+            ['://***@', '$1***'],
+            $reason,
+        ));
+
+        // A conflict can list hundreds of versions; all of it is in the output above.
+        return $reason === '' ? '' : Str::finish(Str::limit($reason, 1000), '.').' ';
     }
 
     /** @return string[] */

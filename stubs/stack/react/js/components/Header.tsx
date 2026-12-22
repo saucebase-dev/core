@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
-import type { MenuItem } from '@saucebase/core/types';
 import { Link, usePage } from '@inertiajs/react';
+import type { MenuItem } from '@saucebase/core/types';
 import { useAuth } from '@saucebase/react/hooks/useAuth';
 import { useT } from '@saucebase/react/i18n';
 import { handleAction } from '@saucebase/react/lib/navigation';
@@ -30,7 +30,9 @@ export default function Header() {
     const isLoggedIn = auth?.user != null;
     const isGuest = route().has('login') && !isLoggedIn;
     const canRegister =
-        isGuest && route().has('register') && auth?.registration_enabled === true;
+        isGuest &&
+        route().has('register') &&
+        auth?.registration_enabled === true;
 
     /** How the sign-in and registration entry points render. */
     const { login, signup } = useAuth();
