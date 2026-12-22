@@ -355,11 +355,8 @@ class InstallCommandTest extends TestCase
             $this->assertArrayHasKey($plugin, $packages);
         }
 
-        // Ignoring `ui/**` would take the saucebase folder with it, and nothing inside an
-        // ignored folder can be brought back.
-        $ignored = explode("\n", $this->read('.prettierignore'));
-        $this->assertContains('**/components/ui/*', $ignored);
-        $this->assertContains('!**/components/ui/saucebase', $ignored);
+        // The components are the application's own code: Prettier formats them too.
+        $this->assertStringNotContainsString('components/ui', $this->read('.prettierignore'));
     }
 
     /** Laravel's own entry file is no longer the one Vite builds. */
