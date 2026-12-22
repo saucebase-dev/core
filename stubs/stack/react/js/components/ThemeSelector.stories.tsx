@@ -51,6 +51,8 @@ export const Inline = meta.story({
 /** A navigation item with the `ui.theme.toggle` action switches the theme here too. */
 export const FollowsNavigationAction = meta.story({
     args: { inline: true },
+    // The first toggle goes to dark, whatever the toolbar's theme.
+    globals: { theme: 'light' },
     play: async ({ canvas }) => {
         const toggle = () =>
             handleAction('ui.theme.toggle', new MouseEvent('click'));
