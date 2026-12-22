@@ -1,3 +1,4 @@
+import { setTheme } from '@/hooks/useTheme';
 import { registerAction, registerIcon } from '@saucebase/react/lib/navigation';
 import {
     BookOpen,
@@ -16,8 +17,7 @@ export function registerNavigationDefaults(): void {
     registerAction('ui.theme.toggle', (event: MouseEvent) => {
         event.preventDefault();
         const isDark = document.documentElement.classList.contains('dark');
-        document.documentElement.classList.toggle('dark', !isDark);
-        localStorage.setItem('theme', isDark ? 'light' : 'dark');
+        setTheme(isDark ? 'light' : 'dark', null, false);
     });
 
     registerIcon('dashboard', SquareTerminal);

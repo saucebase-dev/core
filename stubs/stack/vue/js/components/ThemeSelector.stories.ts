@@ -1,4 +1,5 @@
 import preview from '@/.storybook/preview';
+import { handleAction } from '@saucebase/vue/lib/navigation';
 import { expect, screen, waitFor } from 'storybook/test';
 import ThemeSelector from './ThemeSelector.vue';
 
@@ -45,6 +46,37 @@ export const Inline = meta.story({
         await expect(document.documentElement).toHaveClass('dark');
 
         await userEvent.click(canvas.getByRole('button', { name: 'Light' }));
+    },
+});
+
+/** A navigation item with the `ui.theme.toggle` action switches the theme here too. */
+export const FollowsNavigationAction = meta.story({
+    args: { inline: true },
+    play: async ({ canvas }) => {
+        const toggle = () =>
+            handleAction('ui.theme.toggle', new MouseEvent('click'));
+
+        toggle();
+
+        await waitFor(() =>
+            expect(canvas.getByRole('button', { name: 'Dark' })).toHaveClass(
+                'font-semibold',
+            ),
+        );
+        await expect(document.documentElement).toHaveClass('dark');
+        // What the next page load reads: the browser's copy and the server's.
+        await expect(localStorage.getItem('appearance')).toBe('dark');
+        await expect(document.cookie).toContain('appearance=dark');
+
+        toggle();
+
+        await waitFor(() =>
+            expect(canvas.getByRole('button', { name: 'Light' })).toHaveClass(
+                'font-semibold',
+            ),
+        );
+        await expect(document.documentElement).not.toHaveClass('dark');
+        await expect(document.cookie).toContain('appearance=light');
     },
 });
 
