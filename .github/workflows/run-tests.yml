@@ -124,6 +124,11 @@ jobs:
         working-directory: app
         run: php artisan test
 
+      # The first `npm run format` in a new application must not rewrite the UI it came with.
+      - name: Check the UI's formatting
+        working-directory: app
+        run: ./node_modules/.bin/prettier --check resources/js resources/css
+
       # Core's own browser tests. They are not published: an application owns its pages.
       - name: Add core's browser tests
         run: |

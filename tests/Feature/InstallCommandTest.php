@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Saucebase\Core\Tests\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -338,6 +339,25 @@ class InstallCommandTest extends TestCase
         $this->assertSame(['framework' => $framework], json_decode($this->read('saucebase.json'), true));
     }
 
+    /** Without them the first `npm run format` rewrites the whole UI with Prettier's defaults. */
+    #[TestWith(['vue'])]
+    #[TestWith(['react'])]
+    public function test_it_publishes_the_prettier_config_the_ui_is_written_with(string $framework): void
+    {
+        $this->artisan('saucebase:install', ['framework' => $framework, '--force' => true])->assertSuccessful();
+
+        $config = json_decode($this->read('.prettierrc'), true);
+        $this->assertTrue($config['singleQuote']);
+        $this->assertSame(4, $config['tabWidth']);
+
+        $packages = json_decode($this->read('package.json'), true)['devDependencies'];
+        foreach ($config['plugins'] as $plugin) {
+            $this->assertArrayHasKey($plugin, $packages);
+        }
+
+        $this->assertStringContainsString('**/components/ui/**', $this->read('.prettierignore'));
+    }
+
     /** Laravel's own entry file is no longer the one Vite builds. */
     public function test_it_removes_the_entry_file_laravel_ships(): void
     {
@@ -509,6 +529,19 @@ class InstallCommandTest extends TestCase
 
         $this->assertSame("<?php\n\n// welcome\n", $this->read('routes/web.php'));
         $this->assertFileDoesNotExist($this->appPath.'/saucebase.json');
+    }
+
+    public function test_it_asks_before_replacing_a_prettier_config(): void
+    {
+        $this->files->delete($this->appPath.'/routes/web.php');
+        $this->files->put($this->appPath.'/.prettierrc', '{"semi": false}');
+
+        $this->artisan('saucebase:install', ['framework' => 'vue'])
+            ->expectsOutputToContain('.prettierrc')
+            ->expectsConfirmation('Replace these files?', 'no')
+            ->assertFailed();
+
+        $this->assertSame('{"semi": false}', $this->read('.prettierrc'));
     }
 
     public function test_it_asks_for_the_framework(): void
