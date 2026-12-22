@@ -1,5 +1,5 @@
-import { resolveIcon } from '@saucebase/react/lib/navigation';
 import { cn } from '@/lib/utils';
+import { resolveIcon } from '@saucebase/react/lib/navigation';
 import { HelpCircle } from 'lucide-react';
 
 interface NavIconProps {

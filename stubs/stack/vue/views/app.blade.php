@@ -31,7 +31,7 @@
 
         {{-- Prevent background flash before CSS loads --}}
         <style>
-            html { background-color: oklch(1.0000 0.0000 0.0000); }
+            html { background-color: oklch(1 0 0); }
             html.dark { background-color: oklch(0.1693 0.0041 285.9513); }
         </style>
 

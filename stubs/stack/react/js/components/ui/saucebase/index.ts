@@ -108,7 +108,10 @@ export function toModule(item: CatalogItem, added: boolean): Module {
         screenshots: item.screenshots ?? [],
         added,
         badge: added
-            ? { label: trans('Added'), class: 'border border-success/40 text-success' }
+            ? {
+                  label: trans('Added'),
+                  class: 'border border-success/40 text-success',
+              }
             : null,
     };
 }
