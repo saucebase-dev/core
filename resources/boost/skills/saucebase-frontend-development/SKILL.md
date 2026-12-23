@@ -41,7 +41,8 @@ inside it. The full list is `GlobalComponentSlots` in `@saucebase/core/types`:
 `app::corner.{top-left,top-right,bottom-left,bottom-right}` are the window's corners:
 the app's entry turns them on with core's `registerCorners()`;
 a component there is not `fixed` itself, it stacks out from the corner with the others,
-lowest `order` nearest the corner. Pass
+lowest `order` nearest the corner. A panel beside the page or a bar along the bottom
+moves them out of its way with `--corner-inset-right` or `--corner-inset-bottom`. Pass
 `{ order }` (default 100, lower first) to sort components in a slot. A module
 adds its own slot by augmenting `GlobalComponentSlots` and rendering
 `<GlobalComponents position="…" />`.
