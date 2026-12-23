@@ -1,3 +1,4 @@
+import { AfterMount } from '@/components/AfterMount';
 import App from '@/components/App';
 import { initializeTheme } from '@/hooks/useTheme';
 import { setupProgress } from '@inertiajs/core';
@@ -16,20 +17,13 @@ import { registerCorners } from '@saucebase/react/lib/corners';
 import { getGlobalComponents } from '@saucebase/react/lib/globalComponents';
 import {
     discoverModuleSetups,
-    executeAfterMountCallbacks,
     executeModuleSetups,
 } from '@saucebase/react/lib/moduleSetup';
 import {
     registerAppPages,
     resolveModularPageComponent,
 } from '@saucebase/react/lib/pages';
-import {
-    cloneElement,
-    useEffect,
-    type ComponentType,
-    type ReactElement,
-    type ReactNode,
-} from 'react';
+import { cloneElement, type ComponentType, type ReactElement } from 'react';
 import { route as ziggyRoute } from 'ziggy-js';
 import { registerNavigationDefaults } from './lib/navigation';
 
@@ -54,16 +48,9 @@ registerAppPages(import.meta.glob<ResolvedComponent>('./pages/**/*.tsx'));
 // server too: both sides must render the same tree for the browser to hydrate it.
 const setupsDone = executeModuleSetups(moduleSetups);
 
-// Modules' afterMount() must land after the tree's own work. The outermost
-// component's effect runs after every effect below it, and never on the server.
-function AfterMount({ children }: { children: ReactNode }) {
-    useEffect(() => {
-        executeAfterMountCallbacks(moduleSetups).catch(console.error);
-    }, []);
-
-    return children;
-}
-
+// No component is declared in this file, on purpose. With one, Vite's React plugin
+// makes the entry import itself on hot updates; that import then gets a new address,
+// the entry runs twice, and the page mounts two apps on one root.
 function renderWithSlots({
     Component,
     props,
@@ -132,7 +119,7 @@ createInertiaApp({
         }
 
         return (
-            <AfterMount>
+            <AfterMount setups={moduleSetups}>
                 <I18nProvider
                     initialLocale={(page.props?.locale as string) || 'en'}
                 >
