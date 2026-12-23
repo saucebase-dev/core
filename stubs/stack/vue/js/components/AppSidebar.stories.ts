@@ -76,13 +76,15 @@ export const AllItemTypes = meta.story({
     parameters: {
         inertia: { navigation: itemTypes, auth: { user } },
         // Fails on contrast too: the Admin link's palette colour must read on its tint.
-        // `list` stays off: a label renders a div straight inside the menu's ul, a fix of its own.
-        a11y: {
-            test: 'error',
-            config: { rules: [{ id: 'list', enabled: false }] },
-        },
+        a11y: { test: 'error' },
     },
-    play: async ({ canvas }) => {
+    play: async ({ canvas, canvasElement }) => {
+        // A list holds only list items, labels and separators included.
+        await expect(
+            canvasElement.querySelectorAll(
+                '[data-slot="sidebar-menu"] > :not(li)',
+            ),
+        ).toHaveLength(0);
         await expect(canvas.getByText('Platform')).toBeVisible();
         await expect(canvas.getByText('3')).toBeVisible();
         await expect(
@@ -98,13 +100,30 @@ export const AllItemTypes = meta.story({
 export const AllItemTypesDark = meta.story({
     parameters: {
         inertia: { navigation: itemTypes, auth: { user } },
-        // As AllItemTypes: fails on contrast, `list` off for the label's div.
-        a11y: {
-            test: 'error',
-            config: { rules: [{ id: 'list', enabled: false }] },
-        },
+        // As AllItemTypes: fails on contrast.
+        a11y: { test: 'error' },
     },
     globals: { theme: 'dark' },
+});
+
+/** Collapsed to icons: the label fades out, the separator stays. */
+export const CollapsedToIcons = meta.story({
+    parameters: {
+        inertia: { navigation: itemTypes, auth: { user } },
+        a11y: { test: 'error' },
+    },
+    // The sidebar remembers its state in a cookie; the next story starts expanded.
+    beforeEach: () => () => {
+        document.cookie = 'sidebar_state=true; path=/';
+    },
+    play: async ({ canvasElement, userEvent }) => {
+        await userEvent.click(
+            canvasElement.querySelector('[data-slot="sidebar-trigger"]')!,
+        );
+        await expect(
+            canvasElement.querySelector('[data-slot="sidebar"]'),
+        ).toHaveAttribute('data-state', 'collapsed');
+    },
 });
 
 /** A guest: no user menu. */
