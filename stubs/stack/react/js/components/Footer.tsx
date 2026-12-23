@@ -1,3 +1,4 @@
+import { GlobalComponents } from '@/components/GlobalComponents';
 import { Link } from '@inertiajs/react';
 import { useSettings } from '@saucebase/react/hooks/useSettings';
 import { useT } from '@saucebase/react/i18n';
@@ -52,6 +53,7 @@ export default function Footer() {
                                 {t('Terms')}
                             </Link>
                         )}
+                        <GlobalComponents position="site::footer.links" />
                     </div>
                     <div className="flex items-center gap-1">
                         <span>{t('Crafted with')}</span>

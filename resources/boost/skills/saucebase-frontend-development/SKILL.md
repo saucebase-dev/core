@@ -35,6 +35,7 @@ Areas: `app` (shell), `site` (public layout), `dashboard` (signed-in layout),
 inside it. The full list is `GlobalComponentSlots` in `@saucebase/core/types`:
 `app::page.*`, `site::{header,content,footer}.*`, `home::content.*`,
 `dashboard::{header,content}.*` and `dashboard::sidebar.{start,end}`.
+`site::footer.links` ends the public footer's row of links: register an `<a>` there.
 `dashboard::sidebar.brand` replaces the brand above the sidebar navigation;
 `dashboard::user-menu.subtitle` replaces the email in the user menu.
 `app::corner.{top-left,top-right,bottom-left,bottom-right}` are the window's corners:
