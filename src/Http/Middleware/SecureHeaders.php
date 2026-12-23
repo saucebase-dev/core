@@ -21,7 +21,7 @@ class SecureHeaders
         $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         $headers->set('X-Content-Type-Options', 'nosniff');
 
-        if (str_contains(strtolower(implode(' ', $headers->all('Content-Security-Policy'))), 'frame-ancestors')) {
+        if (preg_match('/(^|[;,])\s*frame-ancestors(?=[\s;,]|$)/i', implode(',', $headers->all('Content-Security-Policy')))) {
             $headers->set('Content-Security-Policy', 'upgrade-insecure-requests', false);
 
             return $response;

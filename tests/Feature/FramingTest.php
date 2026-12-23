@@ -82,6 +82,24 @@ class FramingTest extends TestCase
         $this->assertSame("object-src 'none', upgrade-insecure-requests; frame-ancestors 'self'", $this->policies($response));
     }
 
+    public function test_a_policy_that_only_mentions_frame_ancestors_in_a_value_does_not_lift_the_block(): void
+    {
+        $this->enforceHttps();
+        Route::middleware('web')->get('/reported', fn () => response('ok')->header('Content-Security-Policy', 'report-uri /csp/frame-ancestors'));
+
+        $this->get('/reported')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+
+    public function test_a_page_can_name_the_sites_that_may_frame_it(): void
+    {
+        $this->enforceHttps();
+        Route::middleware('web')->get('/partner', fn () => response('ok')->header('Content-Security-Policy', "default-src 'self'; frame-ancestors https://partner.test"));
+
+        $response = $this->get('/partner')->assertHeaderMissing('X-Frame-Options');
+
+        $this->assertStringNotContainsString("frame-ancestors 'self'", $this->policies($response));
+    }
+
     public function test_streamed_responses_get_the_headers_too(): void
     {
         $this->enforceHttps();
