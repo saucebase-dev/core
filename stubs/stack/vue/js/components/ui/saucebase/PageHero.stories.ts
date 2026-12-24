@@ -1,9 +1,9 @@
 import preview from '@/.storybook/preview';
 import { Button } from '@/components/ui/button';
 import { expect } from 'storybook/test';
+import IconMap from '~icons/lucide/map';
 import IconNewspaper from '~icons/lucide/newspaper';
 import IconRocket from '~icons/lucide/rocket';
-import IconMap from '~icons/lucide/map';
 import { PageHero } from '.';
 
 /**
@@ -27,7 +27,11 @@ const meta = preview.meta({
         // A component can't go through the URL: pick one by name.
         icon: {
             options: ['Newspaper', 'Rocket', 'Map'],
-            mapping: { Newspaper: IconNewspaper, Rocket: IconRocket, Map: IconMap },
+            mapping: {
+                Newspaper: IconNewspaper,
+                Rocket: IconRocket,
+                Map: IconMap,
+            },
             control: 'select',
         },
         // The story fills it itself: its control would do nothing.

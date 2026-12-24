@@ -124,6 +124,8 @@ export function NumberFieldInput({
             onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
             className={cn(
                 'border-input placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border bg-transparent py-1 text-center text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+                // No native arrows: they clip the value beside our own − and +.
+                '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
                 className,
             )}
             {...props}

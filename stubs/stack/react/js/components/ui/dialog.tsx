@@ -3,9 +3,9 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
-import { useT } from '@saucebase/react/i18n';
 import { useOverlayContainer } from '@/lib/overlayContainer';
 import { cn } from '@/lib/utils';
+import { useT } from '@saucebase/react/i18n';
 
 function Dialog({
     ...props

@@ -1,8 +1,10 @@
+import { Badge } from '@/components/ui/badge';
 import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { Separator } from '@/components/ui/separator';
 import {
     SidebarGroupLabel,
     SidebarMenuButton,
@@ -11,13 +13,11 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
+import { Link } from '@inertiajs/react';
+import type { MenuBadge, MenuItem } from '@saucebase/core/types';
 import { useT } from '@saucebase/react/i18n';
 import { handleAction } from '@saucebase/react/lib/navigation';
-import type { MenuBadge, MenuItem } from '@saucebase/core/types';
-import { Link } from '@inertiajs/react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import NavIcon from './NavIcon';
 
 interface NavItemProps {

@@ -1,10 +1,10 @@
-import { useT } from '@saucebase/react/i18n';
 import {
     clampSidebarWidth as clamp,
-    SIDEBAR_DEFAULT_WIDTH,
     SIDEBAR_MAX_WIDTH as MAX,
     SIDEBAR_MIN_WIDTH as MIN,
+    SIDEBAR_DEFAULT_WIDTH,
 } from '@/hooks/useSidebarState';
+import { useT } from '@saucebase/react/i18n';
 import { useRef } from 'react';
 
 const STEP = 16;
@@ -59,7 +59,7 @@ export function SidebarResizer({
             aria-valuemax={MAX}
             tabIndex={0}
             data-testid="sidebar-resize"
-            className={`${contained ? 'absolute' : 'fixed'} after:bg-sidebar-border inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block peer-data-[state=collapsed]:hidden`}
+            className={`${contained ? 'absolute' : 'fixed'} after:bg-sidebar-border inset-y-0 left-[calc(var(--sidebar-width)-4px)] z-20 hidden w-2 cursor-col-resize touch-none outline-hidden peer-data-[state=collapsed]:hidden after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 md:block`}
             onPointerDown={(event) => {
                 // The primary button only: a right-click's context menu can swallow pointerup.
                 if (event.button !== 0) {
