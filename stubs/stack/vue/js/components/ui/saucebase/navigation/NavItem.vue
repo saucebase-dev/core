@@ -81,13 +81,17 @@ function handleClick(event: MouseEvent) {
 </script>
 
 <template>
-    <!-- Separator -->
-    <Separator v-if="isSeparator" />
+    <!-- Separator: decoration only, so screen readers don't count it as an item. -->
+    <SidebarMenuItem v-if="isSeparator" aria-hidden="true">
+        <Separator />
+    </SidebarMenuItem>
 
     <!-- Label -->
-    <SidebarGroupLabel v-else-if="isLabel">
-        {{ $t(item.title) }}
-    </SidebarGroupLabel>
+    <SidebarMenuItem v-else-if="isLabel">
+        <SidebarGroupLabel>
+            {{ $t(item.title) }}
+        </SidebarGroupLabel>
+    </SidebarMenuItem>
 
     <!-- Collapsible group with children -->
     <Collapsible

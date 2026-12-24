@@ -80,10 +80,21 @@ function NavLinkContent({ item }: { item: MenuItem }) {
 export default function NavItem({ item }: NavItemProps) {
     const t = useT();
 
-    if (item.type === 'separator') return <Separator />;
+    // Decoration only, so screen readers don't count it as an item.
+    if (item.type === 'separator') {
+        return (
+            <SidebarMenuItem aria-hidden="true">
+                <Separator />
+            </SidebarMenuItem>
+        );
+    }
 
     if (item.type === 'label') {
-        return <SidebarGroupLabel>{t(item.title)}</SidebarGroupLabel>;
+        return (
+            <SidebarMenuItem>
+                <SidebarGroupLabel>{t(item.title)}</SidebarGroupLabel>
+            </SidebarMenuItem>
+        );
     }
 
     if (item.children?.length) {

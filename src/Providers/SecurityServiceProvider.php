@@ -3,6 +3,7 @@
 namespace Saucebase\Core\Providers;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -56,7 +57,8 @@ class SecurityServiceProvider extends ServiceProvider
         }
 
         if ($enforceHttps) {
-            $this->app['router']->pushMiddlewareToGroup('web', SecureHeaders::class);
+            // Global, not in the web group: Filament panels list their own middleware and skip that group.
+            $this->app->make(Kernel::class)->pushMiddleware(SecureHeaders::class);
         }
     }
 }
