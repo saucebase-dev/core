@@ -11,6 +11,8 @@ const EDGE = '1.5rem';
 // right-hand corners move over it by its width (100vw - 100%; nothing where scrollbars
 // overlay the page). `--corner-inset-right` lets a panel beside the page push them in.
 const RIGHT = `calc(100% - 100vw + ${EDGE} + var(--corner-inset-right, 0px))`;
+// `--corner-inset-bottom` does the same for a bar along the bottom.
+const BOTTOM = `calc(${EDGE} + var(--corner-inset-bottom, 0px))`;
 const BASE = {
     position: 'fixed',
     zIndex: 50,
@@ -20,7 +22,7 @@ const BASE = {
 const SLIDE = {
     right: RIGHT,
     alignItems: 'flex-end',
-    transition: 'right 300ms ease-in-out',
+    transition: 'right 300ms ease-in-out, bottom 300ms ease-in-out',
 } as const;
 
 export const CORNERS = {
@@ -34,15 +36,16 @@ export const CORNERS = {
     'top-right': { ...BASE, ...SLIDE, top: EDGE, flexDirection: 'column' },
     'bottom-left': {
         ...BASE,
-        bottom: EDGE,
+        bottom: BOTTOM,
         left: EDGE,
+        transition: 'bottom 300ms ease-in-out',
         flexDirection: 'column-reverse',
         alignItems: 'flex-start',
     },
     'bottom-right': {
         ...BASE,
         ...SLIDE,
-        bottom: EDGE,
+        bottom: BOTTOM,
         flexDirection: 'column-reverse',
     },
 } as const;

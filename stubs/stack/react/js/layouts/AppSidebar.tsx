@@ -9,10 +9,10 @@ import {
     SidebarHeader,
 } from '@/components/ui/sidebar';
 import type { PageProps, User } from '@/types';
-import type { ComponentProps } from 'react';
-import type { Navigation } from '@saucebase/core/types';
 import { usePage } from '@inertiajs/react';
+import type { Navigation } from '@saucebase/core/types';
 import { hasGlobalComponent } from '@saucebase/react/lib/globalComponents';
+import type { ComponentProps } from 'react';
 
 // Sidebar's props, with the app's defaults: an inset that collapses to icons.
 export default function AppSidebar({
