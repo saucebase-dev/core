@@ -55,8 +55,9 @@ const secondary: never[] = [];
 
 export const navigation = { main: [welcome], secondary, user: [] };
 
-/** Every item type the sidebar renders, for the design system: label, badge, submenu, and the
- * Admin link core adds for admins. Its link goes nowhere: a story has no admin panel. */
+/** Every item type the sidebar renders, for the design system: label, badge, separator,
+ * submenu, and the Admin link core adds for admins. Its link goes nowhere: a story has no
+ * admin panel. */
 export const itemTypes = {
     main: [
         { title: 'Platform', type: 'label' },
@@ -68,6 +69,7 @@ export const itemTypes = {
             icon: 'documentation',
             badge: { content: 3 },
         },
+        { title: '', type: 'separator' },
         {
             title: 'Projects',
             slug: 'projects',
