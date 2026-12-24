@@ -19,6 +19,7 @@
     </source>
     <php>
         <!-- The full suite peaks at about 129 MB, over PHP's default 128M. Tests only. -->
-        <ini name="memory_limit" value="256M"/>
+        <!-- Laravel 13.49 keeps memory from every test's application: 401 MB here, 133 MB on 13.48. -->
+        <ini name="memory_limit" value="1G"/>
     </php>
 </phpunit>
