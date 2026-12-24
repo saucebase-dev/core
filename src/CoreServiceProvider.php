@@ -18,6 +18,8 @@ use InterNACHI\Modular\Support\ModuleRegistry;
 use Saucebase\Core\Console\Commands\DemoAccountsCommand;
 use Saucebase\Core\Console\Commands\GenerateModuleTypesCommand;
 use Saucebase\Core\Console\Commands\InstallCommand;
+use Saucebase\Core\Console\Commands\ModuleDisableUpdatesCommand;
+use Saucebase\Core\Console\Commands\ModuleEnableUpdatesCommand;
 use Saucebase\Core\Console\Commands\ModuleInstallCommand;
 use Saucebase\Core\Console\Commands\ModuleRemoveCommand;
 use Saucebase\Core\Console\Commands\ModuleSetupCommand;
@@ -107,6 +109,8 @@ class CoreServiceProvider extends ServiceProvider
         $this->commands([
             GenerateModuleTypesCommand::class,
             InstallCommand::class,
+            ModuleDisableUpdatesCommand::class,
+            ModuleEnableUpdatesCommand::class,
             ModuleInstallCommand::class,
             ModuleRemoveCommand::class,
             TemplateInstallCommand::class,

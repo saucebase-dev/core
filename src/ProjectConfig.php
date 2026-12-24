@@ -27,15 +27,46 @@ class ProjectConfig
     /** Names the template this app builds, in saucebase.json. */
     public function setTemplate(string $template): void
     {
-        $this->data = [...$this->load(), 'template' => $template];
+        $this->save([...$this->load(), 'template' => $template]);
+    }
 
-        file_put_contents(base_path('saucebase.json'), json_encode($this->data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+    /** @return list<string> Modules (folder names) `composer update` leaves alone: the module installer reads the same list. */
+    public function skippedUpdates(): array
+    {
+        return array_values((array) ($this->load()['skip-updates'] ?? []));
+    }
+
+    /** @param  string[]  $modules */
+    public function setSkippedUpdates(array $modules): void
+    {
+        $modules = array_values(array_unique($modules));
+        sort($modules);
+
+        $data = $this->load();
+        unset($data['skip-updates']);
+
+        $this->save($modules === [] ? $data : [...$data, 'skip-updates' => $modules]);
     }
 
     /** Whether pages may render on the server. On unless the project turned it off. */
     public function ssr(): bool
     {
         return ($this->load()['ssr'] ?? true) !== false;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function save(array $data): void
+    {
+        $path = base_path('saucebase.json');
+
+        // Reading treats a malformed file as empty; writing over it would lose the settings in it.
+        if (is_file($path) && ! json_validate((string) file_get_contents($path))) {
+            throw new \RuntimeException('saucebase.json is not valid JSON. Fix it, then run this again.');
+        }
+
+        $this->data = $data;
+
+        file_put_contents($path, json_encode((object) $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
     }
 
     /** @return array<string, mixed> */
