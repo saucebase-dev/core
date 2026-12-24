@@ -141,6 +141,21 @@ $this->app->make(SitemapRegistry::class)->add(fn (Sitemap $sitemap) => $sitemap
     ->add(Post::published()->get()));
 ```
 
+## Embeddable Pages
+
+Where HTTPS is enforced (production and staging), core stops other sites from showing any page in an
+iframe. To let customers embed a public page in their own site, mark its route:
+
+```php
+use Saucebase\Core\Http\Middleware\AllowEmbedding;
+
+Route::get('/widget', WidgetController::class)->middleware(AllowEmbedding::class);
+```
+
+Mark only public, read-only pages, never one where a signed-in user can act: a hostile site could frame it
+and trick them into clicking. Mark a route that redirects to an embeddable page too. For a narrower list, set
+your own `Content-Security-Policy` header with a `frame-ancestors` rule on the response; core keeps it.
+
 ## Capabilities
 
 `Saucebase\Core\Capabilities` is one catalog of what can be granted, grouped by who reads it:

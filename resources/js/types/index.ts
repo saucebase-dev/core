@@ -66,7 +66,7 @@ export interface Breadcrumb {
  * - area: who renders it. `app` (shell), `site` (public layout), `dashboard`
  *   (signed-in layout), `home` (index page), or a module.
  * - position: `before`/`after` sit outside the region, `start`/`end` inside it.
- *   A region with one fixed spot names it instead (`sidebar.brand`).
+ *   A region with one fixed spot names it instead (`sidebar.brand`, `footer.links`).
  *
  * `dashboard::sidebar.brand` replaces core's `AppBrand`; `dashboard::user-menu.subtitle`
  * replaces the email in the sidebar's user menu.
@@ -90,6 +90,7 @@ export interface GlobalComponentSlots {
     'site::content.after': true;
     'site::footer.before': true;
     'site::footer.after': true;
+    'site::footer.links': true;
     'home::content.before': true;
     'home::content.after': true;
     'dashboard::header.before': true;
