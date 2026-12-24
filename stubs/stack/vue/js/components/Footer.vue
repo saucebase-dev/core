@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlobalComponents from '@/components/GlobalComponents.vue';
 import { useSettings } from '@saucebase/vue/composables/useSettings';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -52,6 +53,7 @@ const nameStyle = computed(() => ({
                     <Link :href="route('terms')" class="hover:text-foreground">
                         {{ $t('Terms') }}
                     </Link>
+                    <GlobalComponents position="site::footer.links" />
                 </div>
                 <div class="flex items-center gap-1">
                     <span>{{ $t('Crafted with') }}</span>

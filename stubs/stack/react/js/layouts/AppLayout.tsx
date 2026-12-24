@@ -1,3 +1,5 @@
+import { GlobalComponents } from '@/components/GlobalComponents';
+import { SidebarResizer } from '@/components/SidebarResizer';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -7,16 +9,14 @@ import {
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
-import { GlobalComponents } from '@/components/GlobalComponents';
-import { SidebarResizer } from '@/components/SidebarResizer';
 import {
     SidebarInset,
     SidebarProvider,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { useSidebarState } from '@/hooks/useSidebarState';
-import type { Breadcrumb as BreadcrumbType } from '@saucebase/core/types';
 import { Head, usePage } from '@inertiajs/react';
+import type { Breadcrumb as BreadcrumbType } from '@saucebase/core/types';
 import { useT } from '@saucebase/react/i18n';
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
 import AppSidebar from './AppSidebar';

@@ -2,7 +2,7 @@ import {
     revealTransition,
     type RevealOrigin,
 } from '@saucebase/core/lib/themeReveal';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'dark' | 'auto';
 
@@ -43,6 +43,28 @@ export function initializeTheme(): void {
         });
 }
 
+/** The one way to change the theme: every switch, in a component or not, goes through it. */
+export function setTheme(
+    next: Theme,
+    origin: RevealOrigin | null,
+    animate = true,
+): void {
+    localStorage.setItem(STORAGE_KEY, next);
+    setCookie(next);
+
+    const apply = () => {
+        applyTheme(next);
+        listeners.forEach((listener) => listener());
+    };
+
+    if (!animate) {
+        apply();
+        return;
+    }
+
+    void revealTransition(origin, apply);
+}
+
 export function useTheme() {
     // The preference lives in the browser, so the server renders `auto` and the
     // stored one takes over once the page hydrates.
@@ -50,26 +72,6 @@ export function useTheme() {
         subscribe,
         storedTheme,
         () => 'auto',
-    );
-
-    const setTheme = useCallback(
-        (next: Theme, origin: RevealOrigin, animate = true) => {
-            localStorage.setItem(STORAGE_KEY, next);
-            setCookie(next);
-
-            const apply = () => {
-                applyTheme(next);
-                listeners.forEach((listener) => listener());
-            };
-
-            if (!animate) {
-                apply();
-                return;
-            }
-
-            void revealTransition(origin, apply);
-        },
-        [],
     );
 
     return { theme, setTheme };

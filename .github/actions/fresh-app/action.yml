@@ -50,7 +50,7 @@ runs:
     using: 'composite'
     steps:
         - name: Setup PHP
-          uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+          uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
           with:
               php-version: ${{ inputs.php-version }}
               extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, intl, exif, gd, bcmath
@@ -74,6 +74,9 @@ runs:
           run: |
               # Composer refuses an unlisted plugin outright when it cannot ask.
               composer config allow-plugins.saucebase/module-installer true
+              # Temporary: Filament needs openspout 4, and Composer refuses it over a flaw in reading
+              # spreadsheets. Filament only writes them. Remove once Filament installs without it.
+              composer config policy.advisories.ignore-id PKSA-fzw3-cjhk-3239
               if [ -n "$CORE_PATH" ]; then
                   # Copied, not linked, so the application sees core the way a release arrives.
                   composer config repositories.core "{\"type\":\"path\",\"url\":\"$GITHUB_WORKSPACE/$CORE_PATH\",\"options\":{\"symlink\":false}}"

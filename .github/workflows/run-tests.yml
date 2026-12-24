@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ matrix.php }}
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo
@@ -57,7 +57,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: '8.4'
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, fileinfo
@@ -124,6 +124,11 @@ jobs:
         working-directory: app
         run: php artisan test
 
+      # The first `npm run format` in a new application must not rewrite the UI it came with.
+      - name: Check the UI's formatting
+        working-directory: app
+        run: ./node_modules/.bin/prettier --check resources/js resources/css
+
       # Core's own browser tests. They are not published: an application owns its pages.
       - name: Add core's browser tests
         run: |
@@ -180,7 +185,7 @@ jobs:
             with:
                 ref: ${{ github.head_ref }}
           - name: Setup PHP
-            uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+            uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
             with:
                 php-version: '8.4'
                 coverage: none

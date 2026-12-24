@@ -4,6 +4,17 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        {{-- The page's own tags, share tags included, stay above @routes: its route
+             list can be 30 KB, and a link crawler may read only the start of a page. --}}
+        {{-- Fallback head elements, rendered only when SSR is inactive. The client
+             <Head> component adopts them via the matching data-inertia keys. --}}
+        <x-inertia::head>
+            <title data-inertia>{{ $brand->site_name }}</title>
+            @if ($description = $brand->metaDescription())
+                <meta data-inertia="description" name="description" content="{{ $description }}">
+            @endif
+        </x-inertia::head>
+
         {{-- Core holds only uploaded icons; the app's own artwork stands in for a
              missing one. Keep these paths in step with BRAND_FALLBACKS in
              resources/js/lib/settings.ts. Light and dark are chosen by the browser
@@ -31,21 +42,13 @@
 
         {{-- Prevent background flash before CSS loads --}}
         <style>
-            html { background-color: oklch(1.0000 0.0000 0.0000); }
+            html { background-color: oklch(1 0 0); }
             html.dark { background-color: oklch(0.1693 0.0041 285.9513); }
         </style>
 
         <!-- Scripts -->
         @routes
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
-        {{-- Fallback head elements, rendered only when SSR is inactive. The client
-             <Head> component adopts them via the matching data-inertia keys. --}}
-        <x-inertia::head>
-            <title data-inertia>{{ $brand->site_name }}</title>
-            @if ($description = $brand->metaDescription())
-                <meta data-inertia="description" name="description" content="{{ $description }}">
-            @endif
-        </x-inertia::head>
     </head>
     <body class="antialiased bg-background text-foreground dark:bg-background dark:text-foreground">
         <x-inertia::app />
