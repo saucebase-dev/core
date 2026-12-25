@@ -95,13 +95,6 @@
     "sort-packages": true,
     "allow-plugins": {
       "saucebase/module-installer": true
-    },
-    "policy": {
-      "advisories": {
-        "ignore-id": [
-          "PKSA-fzw3-cjhk-3239"
-        ]
-      }
     }
   },
   "minimum-stability": "stable",
