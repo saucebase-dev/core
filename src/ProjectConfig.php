@@ -33,7 +33,7 @@ class ProjectConfig
     /** @return list<string> Modules (folder names) `composer update` leaves alone: the module installer reads the same list. */
     public function skippedUpdates(): array
     {
-        return array_values((array) ($this->load()['skip-updates'] ?? []));
+        return array_values(array_filter((array) ($this->load()['skip-updates'] ?? []), is_string(...)));
     }
 
     /** @param  string[]  $modules */
@@ -64,9 +64,11 @@ class ProjectConfig
             throw new \RuntimeException('saucebase.json is not valid JSON. Fix it, then run this again.');
         }
 
+        $json = json_encode((object) $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
         $this->data = $data;
 
-        file_put_contents($path, json_encode((object) $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
+        file_put_contents($path, $json."\n");
     }
 
     /** @return array<string, mixed> */

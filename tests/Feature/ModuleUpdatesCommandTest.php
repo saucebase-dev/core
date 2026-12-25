@@ -106,6 +106,26 @@ class ModuleUpdatesCommandTest extends TestCase
         $this->assertSame('{"framework": "vue",}', file_get_contents($this->appPath.'/saucebase.json'));
     }
 
+    public function test_entries_that_are_not_names_are_dropped(): void
+    {
+        file_put_contents($this->appPath.'/saucebase.json', '{"skip-updates": ["auth", []]}');
+
+        $this->artisan('saucebase:module-disable-updates', ['modules' => ['blog']])->assertSuccessful();
+
+        $this->assertConfig(['skip-updates' => ['auth', 'blog']]);
+    }
+
+    public function test_settings_that_cannot_be_written_back_are_left_alone(): void
+    {
+        file_put_contents($this->appPath.'/saucebase.json', $json = '{"limit": 1e400}');
+
+        $this->assertThrows(
+            fn () => $this->artisan('saucebase:module-disable-updates', ['modules' => ['blog']])->run(),
+            \JsonException::class,
+        );
+        $this->assertSame($json, file_get_contents($this->appPath.'/saucebase.json'));
+    }
+
     /** @param  array<string, mixed>  $config */
     private function config(array $config): void
     {
