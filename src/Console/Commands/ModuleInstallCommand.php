@@ -4,10 +4,13 @@ namespace Saucebase\Core\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Saucebase\Core\Console\Traits\InstallsSaucebasePackages;
 use Saucebase\Core\Support\DependencyOrder;
+use Symfony\Component\Process\Process as SymfonyProcess;
 
+use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
 
 /**
@@ -47,6 +50,10 @@ class ModuleInstallCommand extends Command
         $locked = $this->lockedModules();
 
         if (($failed = $this->requirePackages($packages)) !== null) {
+            if ($this->coreConflict !== null && $this->input->isInteractive()) {
+                return $this->installWithNewerCore($modules, $this->coreConflict);
+            }
+
             $this->components->error("Composer could not install the modules. {$failed}");
 
             return self::FAILURE;
@@ -71,6 +78,47 @@ class ModuleInstallCommand extends Command
         $state = $this->option('state');
 
         return $state === null || $this->seedState($modules, $state, $force) ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Updates core, then starts again in a new process: this one has loaded the old core.
+     *
+     * @param  string[]  $modules
+     * @param  array{package: string, constraint: string, installed: string}  $conflict
+     */
+    private function installWithNewerCore(array $modules, array $conflict): int
+    {
+        $this->components->warn("{$conflict['package']} needs saucebase/core {$conflict['constraint']}, and this app has {$conflict['installed']}.");
+
+        if (! confirm('Update core too?')) {
+            $this->components->info('Nothing was changed.');
+
+            return self::FAILURE;
+        }
+
+        if (($failed = $this->updateCore()) !== null) {
+            $this->components->error("Composer could not update saucebase/core. {$failed}");
+
+            return self::FAILURE;
+        }
+
+        // Without this, the new process would only ask the same question again.
+        if ($this->lockedCore() === $conflict['installed']) {
+            $this->components->error("{$conflict['installed']} is the newest core this app's composer.json and other packages allow. To see why: composer why-not saucebase/core \"{$conflict['constraint']}\"");
+
+            return self::FAILURE;
+        }
+
+        $state = $this->option('state');
+
+        return Process::path(base_path())->forever()->tty(SymfonyProcess::isTtySupported())
+            ->run([
+                PHP_BINARY, 'artisan', 'saucebase:module-install', ...$modules,
+                ...($state === null ? [] : ["--state={$state}"]),
+                ...($this->option('force') ? ['--force'] : []),
+                ...array_map(fn (string $set): string => "--set={$set}", (array) $this->option('set')),
+            ], $this->writeOutput(...))
+            ->exitCode() ?? self::FAILURE;
     }
 
     /** @return string[]|null Module names on Packagist the app doesn't require yet; null when it has them all. */

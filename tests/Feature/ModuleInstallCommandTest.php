@@ -3,6 +3,7 @@
 namespace Saucebase\Core\Tests\Feature;
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Process\Factory;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
@@ -260,6 +261,115 @@ class ModuleInstallCommandTest extends TestCase
             ],
             'no output' => ['', ''],
         ];
+    }
+
+    /** What Composer says when the module needs a newer core than the locked one. */
+    private const CORE_CONFLICT = "Loading composer repositories with package information\nUpdating dependencies\nYour requirements could not be resolved to an installable set of packages.\n\n  Problem 1\n    - Root composer.json requires saucebase/cookie-consent * -> satisfiable by saucebase/cookie-consent[dev-main, v0.1.0].\n    - saucebase/cookie-consent[dev-main, v0.1.0] require saucebase/core ^3.8 -> found saucebase/core[dev-dev, v3.8.0, v3.9.0, 3.x-dev] but the package is fixed to v3.7.1 (lock file version) by a partial update and that version does not match. Make sure you list it as an argument for the update command.\n\nUse the option --with-all-dependencies (-W) to allow upgrades, downgrades and removals for packages currently locked to specific versions.\n\nInstallation failed, reverting ./composer.json and ./composer.lock to their original content.\n";
+
+    /** Fakes Composer refusing the module, and a core update that locks `$updated`. */
+    private function fakeCoreConflict(string $updated = 'v3.9.0', int $updateExit = 0): void
+    {
+        $lock = fn (string $version): string => (string) json_encode(['packages' => [['name' => 'saucebase/core', 'version' => $version, 'type' => 'library']]]);
+        $this->files->put($this->appPath.'/composer.lock', $lock('v3.7.1'));
+
+        Process::fake(function (PendingProcess $p) use ($lock, $updated, $updateExit) {
+            if ($p->command[1] === 'require') {
+                return Process::result(errorOutput: self::CORE_CONFLICT, exitCode: 2);
+            }
+            if ($p->command[1] === 'update' && $updateExit === 0) {
+                $this->files->put($this->appPath.'/composer.lock', $lock($updated));
+            }
+
+            return Process::result(exitCode: $p->command[1] === 'update' ? $updateExit : 0);
+        });
+    }
+
+    public function test_a_module_that_needs_a_newer_core_offers_to_update_it_and_starts_again(): void
+    {
+        $this->fakeCoreConflict();
+
+        $this->artisan('saucebase:module-install', ['modules' => ['cookie-consent'], '--state' => 'showcase', '--force' => true, '--set' => ['auth.a=b']])
+            // Its own line: a prompt cuts its question at the terminal's width.
+            ->expectsOutputToContain('saucebase/cookie-consent needs saucebase/core ^3.8, and this app has v3.7.1.')
+            ->expectsConfirmation('Update core too?', 'yes')
+            ->assertSuccessful();
+
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'update', 'saucebase/core', '--with-all-dependencies', '--minimal-changes', '--no-interaction']);
+        // A new process: this one has loaded the old core.
+        Process::assertRan(fn (PendingProcess $p) => $p->command === [PHP_BINARY, 'artisan', 'saucebase:module-install', 'cookie-consent', '--state=showcase', '--force', '--set=auth.a=b']);
+        Process::assertDidntRun(fn (PendingProcess $p) => in_array('saucebase:module-setup', $p->command, true));
+    }
+
+    public function test_declining_the_core_update_changes_nothing(): void
+    {
+        $this->fakeCoreConflict();
+
+        $this->artisan('saucebase:module-install', ['modules' => ['cookie-consent']])
+            ->expectsConfirmation('Update core too?', 'no')
+            ->assertFailed();
+
+        Process::assertRanTimes(fn () => true, 1);
+    }
+
+    /** Composer changed nothing, so there is nothing to reinstall, and its list of versions stays out. */
+    public function test_without_a_terminal_it_says_how_to_update_core(): void
+    {
+        $this->fakeCoreConflict();
+
+        $exit = Artisan::call('saucebase:module-install', ['modules' => ['cookie-consent'], '--no-interaction' => true]);
+        $output = Str::squish(Artisan::output());
+
+        $this->assertSame(1, $exit);
+        $this->assertStringContainsString('saucebase/cookie-consent needs saucebase/core ^3.8, and this app has v3.7.1. Update core first: composer update saucebase/core --with-all-dependencies --minimal-changes', $output);
+        $this->assertStringNotContainsString('Problem 1', $output);
+        Process::assertRanTimes(fn () => true, 1);
+    }
+
+    public function test_a_core_that_cannot_be_updated_far_enough_stops(): void
+    {
+        $this->fakeCoreConflict(updated: 'v3.7.1');
+
+        $this->artisan('saucebase:module-install', ['modules' => ['cookie-consent']])
+            ->expectsConfirmation('Update core too?', 'yes')
+            ->expectsOutputToContain('v3.7.1 is the newest core')
+            ->assertFailed();
+
+        Process::assertDidntRun(fn (PendingProcess $p) => in_array('artisan', $p->command, true));
+    }
+
+    public function test_a_core_update_that_fails_stops(): void
+    {
+        $this->fakeCoreConflict(updateExit: 1);
+
+        $this->artisan('saucebase:module-install', ['modules' => ['cookie-consent']])
+            ->expectsConfirmation('Update core too?', 'yes')
+            ->expectsOutputToContain('Composer could not update saucebase/core.')
+            ->assertFailed();
+
+        Process::assertDidntRun(fn (PendingProcess $p) => in_array('artisan', $p->command, true));
+    }
+
+    /** Putting vendor/ back runs every Composer script again: 150 lines nobody needs, unless it fails. */
+    public function test_putting_the_app_back_is_quiet_unless_it_fails(): void
+    {
+        $this->files->put($this->appPath.'/composer.lock', $this->lock([]));
+
+        foreach ([0, 1] as $exitCode) {
+            Process::swap(new Factory);
+            $this->files->ensureDirectoryExists($this->appPath.'/bin');
+            $this->files->put($this->appPath.'/bin/composer', "#!/bin/sh\n[ \"\$1\" = install ] && echo 'reinstall noise' && exit {$exitCode}\necho boom >&2; exit 1\n");
+            chmod($this->appPath.'/bin/composer', 0755);
+            $path = getenv('PATH');
+            putenv("PATH={$this->appPath}/bin:{$path}");
+
+            try {
+                Artisan::call('saucebase:module-install', ['modules' => ['blog'], '--no-interaction' => true]);
+            } finally {
+                putenv("PATH={$path}");
+            }
+
+            $this->assertSame($exitCode === 1, str_contains(Artisan::output(), 'reinstall noise'));
+        }
     }
 
     public function test_with_no_names_it_offers_the_modules_not_yet_installed(): void

@@ -14,35 +14,83 @@ use Symfony\Component\Process\Process as SymfonyProcess;
  */
 trait InstallsSaucebasePackages
 {
+    /** How Composer starts the explanation of a conflict. */
+    private const UNRESOLVED = 'Your requirements could not be resolved';
+
+    private const UPDATE_CORE = ['update', 'saucebase/core', '--with-all-dependencies', '--minimal-changes'];
+
+    /**
+     * What the last requirePackages() ran into: a package that needs a newer core than the locked one.
+     *
+     * @var array{package: string, constraint: string, installed: string}|null
+     */
+    protected ?array $coreConflict = null;
+
+    /**
+     * @param  string[]  $packages  vendor/name
+     * @return string|null Null once installed; otherwise why not, for the error.
+     */
+    protected function requirePackages(array $packages): ?string
+    {
+        return $this->changePackages(['require', ...$packages]);
+    }
+
+    /** Core and only what its new version needs. Null once updated; otherwise why not, for the error. */
+    protected function updateCore(): ?string
+    {
+        return $this->changePackages(self::UPDATE_CORE);
+    }
+
     /**
      * Composer reverts its own failures, but not one in a plugin or script after it wrote
      * the lock: composer.json, composer.lock and modules/ are put back here either way.
      *
-     * @param  string[]  $packages  vendor/name
-     * @return string|null Null once installed; otherwise Composer's reason and what the failure left, for the error.
+     * @param  string[]  $arguments  Composer's, such as `require vendor/name`.
+     * @return string|null Null once done; otherwise Composer's reason and what the failure left, for the error.
      */
-    protected function requirePackages(array $packages): ?string
+    private function changePackages(array $arguments): ?string
     {
+        $this->coreConflict = null;
         $saved = collect(['composer.json', 'composer.lock'])
             ->mapWithKeys(fn (string $file) => [base_path($file) => @file_get_contents(base_path($file))]);
         $modules = $this->moduleFolders();
 
         // Composer wraps an exception at the terminal's width: told which, it can be unwrapped.
         $columns = (new Terminal)->getWidth();
+        // A conflict is held back: when it is about core, it is said in plain words instead.
+        $conflict = '';
         $required = Process::path(base_path())->forever()->env(['COLUMNS' => (string) $columns])
-            ->run(['composer', 'require', ...$packages, '--no-interaction'], $this->writeOutput(...));
+            ->run(['composer', ...$arguments, '--no-interaction'], function (string $type, string $output) use (&$conflict): void {
+                $conflict !== '' || str_contains($output, self::UNRESOLVED)
+                    ? $conflict .= $output
+                    : $this->writeOutput($type, $output);
+            });
 
         if ($required->successful()) {
+            $this->output->write($conflict);
+
             return null;
         }
+
+        $unresolved = str_contains($required->errorOutput(), self::UNRESOLVED);
+        $this->coreConflict = $unresolved ? $this->findCoreConflict($required->errorOutput()) : null;
+
+        if ($this->coreConflict !== null) {
+            return "{$this->coreConflict['package']} needs saucebase/core {$this->coreConflict['constraint']}, and this app has {$this->coreConflict['installed']}. "
+                .'Update core first: composer '.implode(' ', self::UPDATE_CORE).'. Nothing was changed.';
+        }
+
+        $this->output->write($conflict);
 
         $saved->filter(fn ($contents) => $contents !== false)
             ->each(fn (string $contents, string $path) => file_put_contents($path, $contents));
 
         // vendor/, a module Composer upgraded, and the generated autoloader still follow the
-        // new lock: installing from the restored one puts them back with it.
+        // new lock: installing from the restored one puts them back with it. Not after a conflict
+        // (exit code 2), which stops Composer before it changes them.
         $reinstalled = $saved[base_path('composer.lock')] === false
-            || Process::path(base_path())->forever()->run(['composer', 'install', '--no-interaction'], $this->writeOutput(...))->successful();
+            || ($unresolved && $required->exitCode() === 2)
+            || $this->reinstall();
 
         // Folders this run unpacked: left behind, core refuses to boot (UnloadableModules).
         foreach (array_diff($this->moduleFolders(), $modules) as $folder) {
@@ -52,6 +100,30 @@ trait InstallsSaucebasePackages
         return $this->composerReason($required->errorOutput(), $columns).($reinstalled
             ? 'Nothing was changed: composer.json, composer.lock and modules/ are back as they were.'
             : 'composer.json, composer.lock and modules/ are back as they were, but Composer could not reinstall vendor/ from them. Run: composer install');
+    }
+
+    /** Quiet unless it fails: it runs every Composer script of the app again. */
+    private function reinstall(): bool
+    {
+        $this->components->info('Putting the packages back as they were.');
+        $result = Process::path(base_path())->forever()->run(['composer', 'install', '--no-interaction']);
+
+        if (! $result->successful()) {
+            $this->output->write($result->output().$result->errorOutput());
+        }
+
+        return $result->successful();
+    }
+
+    /** @return array{package: string, constraint: string, installed: string}|null */
+    private function findCoreConflict(string $stderr): ?array
+    {
+        // "- saucebase/blog[v1.0.0, v1.1.0] require saucebase/core ^3.8 -> found saucebase/core[...] but the package is fixed to v3.7.1 (lock file version)"
+        return preg_match(
+            '#^\s*- ([\w.-]+/[\w.-]+)[^\n]*? requires? saucebase/core (.+?) -> found saucebase/core[^\n]*? but the package is fixed to (\S+) \(lock file version\)#m',
+            (string) preg_replace('/\e\[[0-9;]*m/', '', $stderr),
+            $match,
+        ) === 1 ? ['package' => $match[1], 'constraint' => $match[2], 'installed' => $match[3]] : null;
     }
 
     /**
@@ -122,6 +194,13 @@ trait InstallsSaucebasePackages
         return Process::path(base_path())->forever()->tty(SymfonyProcess::isTtySupported() && $this->input->isInteractive())
             ->run([PHP_BINARY, 'artisan', 'modules:seed', ...array_map(fn (string $module) => "--module={$module}", $modules), "--state={$state}", ...($force ? ['--force'] : [])], $this->writeOutput(...))
             ->successful();
+    }
+
+    /** The locked version of core, or null when there is none. */
+    protected function lockedCore(): ?string
+    {
+        return collect(json_decode((string) @file_get_contents(base_path('composer.lock')), true)['packages'] ?? [])
+            ->firstWhere('name', 'saucebase/core')['version'] ?? null;
     }
 
     /** @return array<string, array<string, mixed>> Each Saucebase module or template in composer.lock, by short name. */
