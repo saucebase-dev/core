@@ -2,6 +2,7 @@
 
 namespace Saucebase\Core\Tests\Feature;
 
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Process\Factory;
 use Illuminate\Process\PendingProcess;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Saucebase\Core\Tests\TestCase;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * `saucebase:module-install` requires the modules, then hands the rest to
@@ -327,14 +330,52 @@ class ModuleInstallCommandTest extends TestCase
 
     public function test_a_core_that_cannot_be_updated_far_enough_stops(): void
     {
-        $this->fakeCoreConflict(updated: 'v3.7.1');
+        // Not moved at all, and moved but still too old: asking again would not help.
+        foreach (['v3.7.1', 'v3.7.2'] as $updated) {
+            Process::swap(new Factory);
+            $this->fakeCoreConflict(updated: $updated);
 
-        $this->artisan('saucebase:module-install', ['modules' => ['cookie-consent']])
-            ->expectsConfirmation('Update core too?', 'yes')
-            ->expectsOutputToContain('v3.7.1 is the newest core')
-            ->assertFailed();
+            $this->artisan('saucebase:module-install', ['modules' => ['cookie-consent']])
+                ->expectsConfirmation('Update core too?', 'yes')
+                ->expectsOutputToContain("{$updated} is the newest core")
+                ->assertFailed();
 
-        Process::assertDidntRun(fn (PendingProcess $p) => in_array('artisan', $p->command, true));
+            Process::assertDidntRun(fn (PendingProcess $p) => in_array('artisan', $p->command, true));
+        }
+    }
+
+    /** A Composer script can hit a conflict of its own, after this run changed the packages. */
+    public function test_a_conflict_after_the_packages_changed_puts_them_back(): void
+    {
+        $this->files->put($this->appPath.'/composer.lock', $original = $this->lock([]));
+        Process::fake(function (PendingProcess $p) {
+            if ($p->command[1] !== 'require') {
+                return Process::result();
+            }
+            $this->files->put($this->appPath.'/composer.lock', $this->lock(['saucebase/cookie-consent']));
+
+            return Process::result(errorOutput: self::CORE_CONFLICT, exitCode: 2);
+        });
+
+        $this->artisan('saucebase:module-install', ['modules' => ['cookie-consent']])->assertFailed();
+
+        $this->assertSame($original, $this->files->get($this->appPath.'/composer.lock'));
+        Process::assertRan(fn (PendingProcess $p) => $p->command === ['composer', 'install', '--no-interaction']);
+    }
+
+    /** With no terminal and no -n, a prompt answers itself with its default: that must not update core. */
+    public function test_an_unanswered_question_does_not_update_core(): void
+    {
+        $this->fakeCoreConflict();
+        $input = new ArrayInput(['command' => 'saucebase:module-install', 'modules' => ['cookie-consent']]);
+        $input->setStream($answers = fopen('php://memory', 'r+'));
+        fwrite($answers, "\n");
+        rewind($answers);
+
+        $this->app->make(Kernel::class)->handle($input, $output = new BufferedOutput);
+
+        $this->assertStringContainsString('composer update saucebase/core', Str::squish($output->fetch()));
+        Process::assertRanTimes(fn () => true, 1);
     }
 
     public function test_a_core_update_that_fails_stops(): void

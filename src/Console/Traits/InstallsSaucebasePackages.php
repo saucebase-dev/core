@@ -72,8 +72,11 @@ trait InstallsSaucebasePackages
             return null;
         }
 
-        $unresolved = str_contains($required->errorOutput(), self::UNRESOLVED);
-        $this->coreConflict = $unresolved ? $this->findCoreConflict($required->errorOutput()) : null;
+        // Composer stops at a conflict (exit code 2) before it changes the packages. A Composer
+        // script can hit a conflict of its own too, but only after the lock was written.
+        $untouched = $required->exitCode() === 2 && str_contains($required->errorOutput(), self::UNRESOLVED)
+            && $saved->every(fn ($contents, string $path) => @file_get_contents($path) === $contents);
+        $this->coreConflict = $untouched ? $this->findCoreConflict($required->errorOutput()) : null;
 
         if ($this->coreConflict !== null) {
             return "{$this->coreConflict['package']} needs saucebase/core {$this->coreConflict['constraint']}, and this app has {$this->coreConflict['installed']}. "
@@ -86,10 +89,9 @@ trait InstallsSaucebasePackages
             ->each(fn (string $contents, string $path) => file_put_contents($path, $contents));
 
         // vendor/, a module Composer upgraded, and the generated autoloader still follow the
-        // new lock: installing from the restored one puts them back with it. Not after a conflict
-        // (exit code 2), which stops Composer before it changes them.
+        // new lock: installing from the restored one puts them back with it.
         $reinstalled = $saved[base_path('composer.lock')] === false
-            || ($unresolved && $required->exitCode() === 2)
+            || $untouched
             || $this->reinstall();
 
         // Folders this run unpacked: left behind, core refuses to boot (UnloadableModules).

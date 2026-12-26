@@ -2,6 +2,7 @@
 
 namespace Saucebase\Core\Console\Commands;
 
+use Composer\Semver\Semver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
@@ -90,8 +91,9 @@ class ModuleInstallCommand extends Command
     {
         $this->components->warn("{$conflict['package']} needs saucebase/core {$conflict['constraint']}, and this app has {$conflict['installed']}.");
 
-        if (! confirm('Update core too?')) {
-            $this->components->info('Nothing was changed.');
+        // No is the default: a prompt without a terminal answers itself with it.
+        if (! confirm('Update core too?', false)) {
+            $this->components->info('Nothing was changed. To update core yourself: composer '.implode(' ', self::UPDATE_CORE));
 
             return self::FAILURE;
         }
@@ -103,8 +105,10 @@ class ModuleInstallCommand extends Command
         }
 
         // Without this, the new process would only ask the same question again.
-        if ($this->lockedCore() === $conflict['installed']) {
-            $this->components->error("{$conflict['installed']} is the newest core this app's composer.json and other packages allow. To see why: composer why-not saucebase/core \"{$conflict['constraint']}\"");
+        $core = (string) $this->lockedCore();
+
+        if ($core === $conflict['installed'] || ! Semver::satisfies($core, $conflict['constraint'])) {
+            $this->components->error("{$core} is the newest core this app's composer.json and other packages allow. To see why: composer why-not saucebase/core \"{$conflict['constraint']}\"");
 
             return self::FAILURE;
         }
