@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use Saucebase\Core\Console\Traits\InstallsSaucebasePackages;
 use Saucebase\Core\ModuleTaskfile;
+use Saucebase\Core\ProjectConfig;
 
 /**
  * Removes a module from the application: reverses its patches, has Composer remove it,
@@ -139,6 +140,12 @@ class ModuleRemoveCommand extends Command
         }
 
         ModuleTaskfile::remove($module);
+
+        // Left on the list, it would have Composer warn about it on every update.
+        $config = app(ProjectConfig::class);
+        if (in_array($module, $config->skippedUpdates(), true)) {
+            $config->setSkippedUpdates(array_diff($config->skippedUpdates(), [$module]));
+        }
 
         if (! $this->clearFolder($module)) {
             $this->components->error("{$module} is out of Composer, but modules/{$module} could not be moved away. Delete the folder, then run: composer dump-autoload");

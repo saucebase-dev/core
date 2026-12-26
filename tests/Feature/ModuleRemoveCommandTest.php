@@ -77,6 +77,19 @@ class ModuleRemoveCommandTest extends TestCase
         $this->assertStringContainsString("    auth:\n        taskfile: ./modules/auth/Taskfile.yml\n        optional: true\n    # ── END MODULES\n\ntasks:\n    # kept\n", $taskfile);
     }
 
+    public function test_a_removed_module_leaves_the_list_of_skipped_updates(): void
+    {
+        $this->files->put($this->appPath.'/saucebase.json', '{"framework": "vue", "skip-updates": ["auth", "guide"]}');
+        $this->composerRemoves('guide');
+
+        $this->artisan('saucebase:module-remove', ['module' => 'guide'])->assertSuccessful();
+
+        $this->assertSame(
+            ['framework' => 'vue', 'skip-updates' => ['auth']],
+            json_decode($this->files->get($this->appPath.'/saucebase.json'), true),
+        );
+    }
+
     public function test_the_modules_patches_are_reversed_first(): void
     {
         $patch = $this->appPath.'/modules/guide/patches/user.patch';

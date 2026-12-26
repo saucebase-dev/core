@@ -92,6 +92,7 @@ Tell me if any step fails.
 | `saucebase:module-install <module>` | Adds a module and sets it up |
 | `saucebase:module-setup` | Applies patches, migrates and seeds installed modules |
 | `saucebase:module-remove <module>` | Removes a module: reverses its patches and takes it out of Composer. Its tables stay |
+| `saucebase:module-disable-updates <module>` | Keeps a module at its version when Composer updates. `saucebase:module-enable-updates` undoes it |
 | `saucebase:recipe [module] [recipe]` | Creates a new module (recipe `basic`) or template (recipe `template`) |
 | `modules:seed --state=<state>` | Seeds the installed modules, such as their demo data |
 | `modules:demo-accounts` | Lists the demo accounts a state creates |
