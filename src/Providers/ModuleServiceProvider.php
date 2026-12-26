@@ -99,7 +99,8 @@ abstract class ModuleServiceProvider extends ServiceProvider
         if (is_dir($assetsPath)) {
             $this->publishes(
                 [$assetsPath => public_path('modules/'.Str::kebab($this->moduleName()))],
-                'module-assets'
+                // Its own tag too, so installing one module leaves the others' files alone.
+                ['module-assets', 'module-assets-'.Str::kebab($this->moduleName())]
             );
         }
     }

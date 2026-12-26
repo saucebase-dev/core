@@ -5,6 +5,7 @@ namespace Saucebase\Core\Tests\Feature;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\ServiceProvider;
 use Modules\ModuleTestFixture\Console\Commands\InstallFixtureCommand;
 use Modules\ModuleTestFixture\Database\Seeders\DatabaseSeeder;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -57,6 +58,28 @@ class ModuleSetupCommandTest extends TestCase
             $this->assertFileExists($published.'/module-test-fixture.css');
         } finally {
             (new Filesystem)->deleteDirectory($published);
+        }
+    }
+
+    /** The other modules' files are already in place, or were removed on purpose. */
+    public function test_the_public_assets_of_other_modules_are_left_alone(): void
+    {
+        Process::fake();
+        $other = public_path('modules/other');
+        (new class($this->app) extends ServiceProvider
+        {
+            public function publishOther(string $to): void
+            {
+                $this->publishes([module_path('module-test-fixture', 'resources/assets') => $to], 'module-assets');
+            }
+        })->publishOther($other);
+
+        try {
+            $this->artisan('saucebase:module-setup', ['modules' => ['module-test-fixture']])->assertSuccessful();
+
+            $this->assertDirectoryDoesNotExist($other);
+        } finally {
+            (new Filesystem)->deleteDirectory(public_path('modules'));
         }
     }
 

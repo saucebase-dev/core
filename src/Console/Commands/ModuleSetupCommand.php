@@ -5,6 +5,7 @@ namespace Saucebase\Core\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\ProcessUtils;
+use Illuminate\Support\Str;
 use InterNACHI\Modular\Support\ModuleConfig;
 use InterNACHI\Modular\Support\ModuleRegistry;
 use Saucebase\Core\ModuleTaskfile;
@@ -60,11 +61,14 @@ class ModuleSetupCommand extends Command
             ['migrate', ['--force' => true]],
             // Together: seeding them one by one would hide each from the others' SeedAfter.
             ['modules:seed', ['--module' => array_map(fn ($module) => $module->name, $modules), '--state' => $this->option('state'), '--force' => $this->option('force')]],
-            // A module's resources/assets, copied to public/modules/<module>.
-            ['vendor:publish', ['--tag' => 'module-assets', '--force' => true]],
         ];
 
         foreach ($modules as $module) {
+            // Copied to public/modules/<module>.
+            if (is_dir($module->path('resources/assets'))) {
+                $steps[] = ['vendor:publish', ['--tag' => 'module-assets-'.Str::kebab($module->name), '--force' => true]];
+            }
+
             if (file_exists($module->path('Taskfile.yml'))) {
                 ModuleTaskfile::add($module->name);
             }
