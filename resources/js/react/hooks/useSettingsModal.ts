@@ -48,11 +48,14 @@ function notify(): void {
 if (typeof window !== 'undefined') {
     // Setting a fragment changes the address at once, but the browser announces it later.
     // Inertia can write its own URL, without the fragment, in between: on the first page
-    // load it does. The event still holds the address that was asked for.
+    // load it does. The event still holds the address that was asked for. Only when
+    // opening: after a section change, no fragment means the user closed settings.
     window.addEventListener('hashchange', (event) => {
         const asked = new URL(event.newURL).hash;
+        const opening =
+            parse(asked).open && !parse(new URL(event.oldURL).hash).open;
 
-        if (parse(asked).open && window.location.hash === '') {
+        if (opening && window.location.hash === '') {
             window.history.replaceState(
                 window.history.state,
                 '',

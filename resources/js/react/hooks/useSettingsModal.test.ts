@@ -8,12 +8,14 @@ vi.mock('react', () => ({
         snapshot(),
 }));
 
+type HashChange = { oldURL: string; newURL: string };
+
 const location = { hash: '', pathname: '/dashboard', search: '?tab=1' };
 const replaceState = vi.fn((_state: unknown, _title: string, url: string) => {
     location.hash = url.includes('#') ? url.slice(url.indexOf('#')) : '';
 });
 
-const windowListeners: Record<string, (event: { newURL: string }) => void> = {};
+const windowListeners: Record<string, (event: HashChange) => void> = {};
 const routerListeners: Record<string, () => void> = {};
 
 vi.mock('@inertiajs/react', () => ({
@@ -29,15 +31,18 @@ vi.stubGlobal('window', {
     history: { state: { id: 1 }, replaceState },
     addEventListener: (
         event: string,
-        listener: (event: { newURL: string }) => void,
+        listener: (event: HashChange) => void,
     ) => {
         windowListeners[event] = listener;
     },
 });
 
-/** What the browser does when the fragment changes: `newURL` is the address it changed to. */
-function announce(hash = location.hash): void {
-    windowListeners.hashchange({ newURL: `https://app.test/dashboard${hash}` });
+/** What the browser does, a moment after the fragment changed from one to the other. */
+function announce(hash = location.hash, from = ''): void {
+    windowListeners.hashchange({
+        oldURL: `https://app.test/dashboard${from}`,
+        newURL: `https://app.test/dashboard${hash}`,
+    });
 }
 
 const { settingsHref, useSettingsModal } = await import('./useSettingsModal');
@@ -149,6 +154,18 @@ describe('useSettingsModal', () => {
 
         expect(replaceState).not.toHaveBeenCalled();
         expect(useSettingsModal().isOpen).toBe(false);
+    });
+
+    it('stays closed when a section change is announced after closing', () => {
+        location.hash = '#settings/profile';
+        announce();
+        useSettingsModal().open('billing');
+        useSettingsModal().close();
+
+        announce('#settings/billing', '#settings/profile');
+
+        expect(useSettingsModal().isOpen).toBe(false);
+        expect(location.hash).toBe('');
     });
 
     it('opens when Inertia drops the fragment before the browser announces it', () => {
