@@ -37,10 +37,18 @@ test.describe('Server rendering', () => {
 
     // The browser takes over the server's HTML instead of rebuilding it. A rebuild
     // swaps the whole tree for new elements, which restarts CSS animations and
-    // wastes a render.
+    // wastes a render. Where only text or styles differ, Vue keeps the tree and logs
+    // an error instead.
     test('the browser hydrates the server-rendered page in place', async ({
         page,
     }) => {
+        const errors: string[] = [];
+        page.on('console', (message) => {
+            if (message.type() === 'error') {
+                errors.push(message.text());
+            }
+        });
+
         await page.addInitScript(() => {
             const w = window as unknown as { replaced: number };
             w.replaced = 0;
@@ -67,6 +75,7 @@ test.describe('Server rendering', () => {
                 () => (window as unknown as { replaced: number }).replaced,
             ),
         ).toBe(0);
+        expect(errors).toEqual([]);
     });
 
     test('knows which page it is rendering', async ({

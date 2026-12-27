@@ -46,7 +46,22 @@ function notify(): void {
  * unwatched and settings unable to reopen.
  */
 if (typeof window !== 'undefined') {
-    window.addEventListener('hashchange', notify);
+    // Setting a fragment changes the address at once, but the browser announces it later.
+    // Inertia can write its own URL, without the fragment, in between: on the first page
+    // load it does. The event still holds the address that was asked for.
+    window.addEventListener('hashchange', (event) => {
+        const asked = new URL(event.newURL).hash;
+
+        if (parse(asked).open && window.location.hash === '') {
+            window.history.replaceState(
+                window.history.state,
+                '',
+                window.location.pathname + window.location.search + asked,
+            );
+        }
+
+        notify();
+    });
 
     // Inertia writes its own URL into the history entry on every navigation, the
     // first render included, and that URL has no fragment. Without this, a fragment
@@ -123,11 +138,14 @@ export function useSettingsModal() {
      * any visit it makes while the modal is open drops it. `replaceState` is
      * used rather than assigning `location.hash` because assigning would fire
      * `hashchange` and re-enter the open/close cycle.
+     *
+     * Only while settings are open: a save can land after the user closed them, and
+     * must not open them again.
      */
     const restore = useCallback((section?: string) => {
         const target = settingsHref(section);
 
-        if (window.location.hash === target) {
+        if (!parse(fragment).open || window.location.hash === target) {
             return;
         }
 

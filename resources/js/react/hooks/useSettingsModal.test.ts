@@ -13,7 +13,7 @@ const replaceState = vi.fn((_state: unknown, _title: string, url: string) => {
     location.hash = url.includes('#') ? url.slice(url.indexOf('#')) : '';
 });
 
-const windowListeners: Record<string, () => void> = {};
+const windowListeners: Record<string, (event: { newURL: string }) => void> = {};
 const routerListeners: Record<string, () => void> = {};
 
 vi.mock('@inertiajs/react', () => ({
@@ -27,15 +27,24 @@ vi.mock('@inertiajs/react', () => ({
 vi.stubGlobal('window', {
     location,
     history: { state: { id: 1 }, replaceState },
-    addEventListener: (event: string, listener: () => void) => {
+    addEventListener: (
+        event: string,
+        listener: (event: { newURL: string }) => void,
+    ) => {
         windowListeners[event] = listener;
     },
 });
+
+/** What the browser does when the fragment changes: `newURL` is the address it changed to. */
+function announce(hash = location.hash): void {
+    windowListeners.hashchange({ newURL: `https://app.test/dashboard${hash}` });
+}
 
 const { settingsHref, useSettingsModal } = await import('./useSettingsModal');
 
 beforeEach(() => {
     location.hash = '';
+    announce();
     replaceState.mockClear();
 });
 
@@ -50,7 +59,7 @@ describe('useSettingsModal', () => {
     it('is closed on any other fragment', () => {
         for (const hash of ['', '#pricing', '#settings-help']) {
             location.hash = hash;
-            windowListeners.hashchange();
+            announce();
 
             expect(useSettingsModal()).toMatchObject({
                 isOpen: false,
@@ -61,14 +70,14 @@ describe('useSettingsModal', () => {
 
     it('reads the section from the fragment', () => {
         location.hash = '#settings';
-        windowListeners.hashchange();
+        announce();
         expect(useSettingsModal()).toMatchObject({
             isOpen: true,
             section: null,
         });
 
         location.hash = '#settings/billing';
-        windowListeners.hashchange();
+        announce();
         expect(useSettingsModal()).toMatchObject({
             isOpen: true,
             section: 'billing',
@@ -77,7 +86,7 @@ describe('useSettingsModal', () => {
 
     it('keeps its section when a navigation rewrites the fragment unannounced', () => {
         location.hash = '#settings/members';
-        windowListeners.hashchange();
+        announce();
 
         // A redirect back to the page: Inertia writes the URL it first loaded,
         // fragment included, with `replaceState`, so no `hashchange` fires.
@@ -115,6 +124,11 @@ describe('useSettingsModal', () => {
     });
 
     it('restores a section without adding a history entry', () => {
+        location.hash = '#settings/profile';
+        announce();
+
+        // An Inertia visit wrote its own URL, which has no fragment.
+        location.hash = '';
         useSettingsModal().restore('profile');
 
         expect(replaceState).toHaveBeenCalledWith(
@@ -124,9 +138,36 @@ describe('useSettingsModal', () => {
         );
     });
 
+    it('stays closed when a save lands after settings were closed', () => {
+        location.hash = '#settings/profile';
+        announce();
+        useSettingsModal().close();
+        replaceState.mockClear();
+
+        // The settings page refreshes its section after a save, and that answer is late.
+        useSettingsModal().restore('profile');
+
+        expect(replaceState).not.toHaveBeenCalled();
+        expect(useSettingsModal().isOpen).toBe(false);
+    });
+
+    it('opens when Inertia drops the fragment before the browser announces it', () => {
+        // Set while the first page is still finishing: Inertia writes its own URL, and
+        // only then does `hashchange` fire.
+        location.hash = '';
+        routerListeners.navigate();
+        announce('#settings/profile');
+
+        expect(useSettingsModal()).toMatchObject({
+            isOpen: true,
+            section: 'profile',
+        });
+        expect(location.hash).toBe('#settings/profile');
+    });
+
     it('puts the fragment back when an Inertia navigation drops it', () => {
         location.hash = '#settings/profile';
-        windowListeners.hashchange();
+        announce();
 
         // Inertia writes its own URL, which has no fragment, into the history entry.
         location.hash = '';
@@ -141,7 +182,7 @@ describe('useSettingsModal', () => {
 
     it('does not undo a section change the browser has not announced yet', () => {
         location.hash = '#settings/profile';
-        windowListeners.hashchange();
+        announce();
 
         // The fragment changes at once; `hashchange` only fires later.
         location.hash = '#settings/billing';
@@ -152,7 +193,7 @@ describe('useSettingsModal', () => {
 
     it('leaves the URL alone after a navigation when settings are closed', () => {
         location.hash = '#pricing';
-        windowListeners.hashchange();
+        announce();
 
         location.hash = '';
         routerListeners.navigate();
