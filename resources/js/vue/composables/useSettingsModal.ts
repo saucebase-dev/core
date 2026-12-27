@@ -1,17 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { visitModal, type ModalInstance } from '@inertiaui/modal-vue';
 import { computed, onMounted, ref, watch } from 'vue';
-
-/**
- * Whether the settings modal is open, which section it shows, and how to change
- * either — all held in the URL fragment, e.g. `#settings/profile`.
- *
- * A fragment is used rather than a route because settings open *over* whatever
- * page the user is on: it never reaches the server, so no navigation happens and
- * the page behind the modal is left untouched. It still gives shareable links
- * and working back/forward buttons.
- */
-const PREFIX = 'settings';
+import { keepOpening, parse, PREFIX } from '../../lib/settingsFragment';
 
 /**
  * Address of a section, for links that open settings rather than navigate.
@@ -36,23 +26,8 @@ function readFragment() {
  * unwatched and settings unable to reopen.
  */
 if (typeof window !== 'undefined') {
-    // Setting a fragment changes the address at once, but the browser announces it later.
-    // Inertia can write its own URL, without the fragment, in between: on the first page
-    // load it does. The event still holds the address that was asked for. Only when
-    // opening: after a section change, no fragment means the user closed settings.
     window.addEventListener('hashchange', (event) => {
-        const asked = new URL(event.newURL).hash;
-        const opening =
-            parse(asked).open && !parse(new URL(event.oldURL).hash).open;
-
-        if (opening && window.location.hash === '') {
-            window.history.replaceState(
-                window.history.state,
-                '',
-                window.location.pathname + window.location.search + asked,
-            );
-        }
-
+        keepOpening(event);
         readFragment();
     });
 
@@ -70,19 +45,6 @@ if (typeof window !== 'undefined') {
             );
         }
     });
-}
-
-/** Parse `#settings/profile` into its section, or null when not a settings link. */
-function parse(hash: string): { open: boolean; section: string | null } {
-    const value = hash.replace(/^#/, '');
-
-    if (value !== PREFIX && !value.startsWith(`${PREFIX}/`)) {
-        return { open: false, section: null };
-    }
-
-    const section = value.slice(PREFIX.length + 1);
-
-    return { open: true, section: section === '' ? null : section };
 }
 
 function open(section?: string) {
