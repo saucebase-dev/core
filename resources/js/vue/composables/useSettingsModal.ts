@@ -1,17 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { visitModal, type ModalInstance } from '@inertiaui/modal-vue';
 import { computed, onMounted, ref, watch } from 'vue';
-
-/**
- * Whether the settings modal is open, which section it shows, and how to change
- * either — all held in the URL fragment, e.g. `#settings/profile`.
- *
- * A fragment is used rather than a route because settings open *over* whatever
- * page the user is on: it never reaches the server, so no navigation happens and
- * the page behind the modal is left untouched. It still gives shareable links
- * and working back/forward buttons.
- */
-const PREFIX = 'settings';
+import { keepOpening, parse, PREFIX } from '../../lib/settingsFragment';
 
 /**
  * Address of a section, for links that open settings rather than navigate.
@@ -36,7 +26,10 @@ function readFragment() {
  * unwatched and settings unable to reopen.
  */
 if (typeof window !== 'undefined') {
-    window.addEventListener('hashchange', readFragment);
+    window.addEventListener('hashchange', (event) => {
+        keepOpening(event);
+        readFragment();
+    });
 
     // Inertia writes its own URL into the history entry on every navigation, the
     // first render included, and that URL has no fragment. Without this, a fragment
@@ -52,19 +45,6 @@ if (typeof window !== 'undefined') {
             );
         }
     });
-}
-
-/** Parse `#settings/profile` into its section, or null when not a settings link. */
-function parse(hash: string): { open: boolean; section: string | null } {
-    const value = hash.replace(/^#/, '');
-
-    if (value !== PREFIX && !value.startsWith(`${PREFIX}/`)) {
-        return { open: false, section: null };
-    }
-
-    const section = value.slice(PREFIX.length + 1);
-
-    return { open: true, section: section === '' ? null : section };
 }
 
 function open(section?: string) {
@@ -95,11 +75,14 @@ function close() {
  * any visit it makes while the modal is open drops it. `replaceState` is
  * used rather than assigning `location.hash` because assigning would fire
  * `hashchange` and re-enter the open/close cycle.
+ *
+ * Only while settings are open: a save can land after the user closed them, and
+ * must not open them again.
  */
 function restore(section?: string) {
     const target = settingsHref(section);
 
-    if (window.location.hash === target) {
+    if (!parse(fragment.value).open || window.location.hash === target) {
         return;
     }
 
