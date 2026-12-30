@@ -40,9 +40,9 @@
   "require": {
     "php": "^8.4",
     "cviebrock/eloquent-sluggable": "^13.0.2",
-    "filament/filament": "^5.10.3",
-    "filament/spatie-laravel-media-library-plugin": "^5.10.3",
-    "filament/spatie-laravel-settings-plugin": "^5.10.3",
+    "filament/filament": "^5.12.1",
+    "filament/spatie-laravel-media-library-plugin": "^5.12.1",
+    "filament/spatie-laravel-settings-plugin": "^5.12.1",
     "inertiajs/inertia-laravel": "^3.5.2",
     "inertiaui/modal": "^3.1.2",
     "internachi/modular": "^3.0.2",
@@ -64,6 +64,9 @@
     "laravel/pint": "^1.32.1",
     "orchestra/testbench": "^11.3",
     "phpunit/phpunit": "^13.4.3"
+  },
+  "conflict": {
+    "livewire/livewire": "<4.4.14"
   },
   "autoload": {
     "psr-4": {
