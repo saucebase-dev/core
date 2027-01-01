@@ -296,7 +296,8 @@ const iconTransform = (layerName: (typeof ICON_LAYERS)[number]) => {
         @pointermove="onMove"
         @pointerleave="onLeave"
     >
-        <component :is="'style'">{{ KEYFRAMES }}</component>
+        <!-- As HTML: as text, the server escapes the quotes, which breaks the CSS. -->
+        <component :is="'style'" v-html="KEYFRAMES" />
 
         <!-- Four sheets, one on the other. What moves all the time has a sheet of its own. -->
         <svg :viewBox="layer.viewBox" :class="LAYER" aria-hidden="true">
