@@ -1,6 +1,11 @@
 import { router } from '@inertiajs/react';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { keepOpening, parse, PREFIX } from '../../lib/settingsFragment';
+import {
+    cancelOpening,
+    keepOpening,
+    parse,
+    PREFIX,
+} from '../../lib/settingsFragment';
 
 /**
  * Address of a section, for links that open settings rather than navigate.
@@ -86,6 +91,10 @@ export function useSettingsModal() {
     const close = useCallback(() => {
         if (!parse(window.location.hash).open) {
             return;
+        }
+
+        if (!parse(fragment).open) {
+            cancelOpening();
         }
 
         window.history.replaceState(

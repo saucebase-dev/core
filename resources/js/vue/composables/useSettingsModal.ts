@@ -1,7 +1,12 @@
 import { router } from '@inertiajs/vue3';
 import { visitModal, type ModalInstance } from '@inertiaui/modal-vue';
 import { computed, onMounted, ref, watch } from 'vue';
-import { keepOpening, parse, PREFIX } from '../../lib/settingsFragment';
+import {
+    cancelOpening,
+    keepOpening,
+    parse,
+    PREFIX,
+} from '../../lib/settingsFragment';
 
 /**
  * Address of a section, for links that open settings rather than navigate.
@@ -58,6 +63,10 @@ function open(section?: string) {
 function close() {
     if (!parse(window.location.hash).open) {
         return;
+    }
+
+    if (!parse(fragment.value).open) {
+        cancelOpening();
     }
 
     window.history.replaceState(

@@ -22,6 +22,14 @@ export function parse(hash: string): { open: boolean; section: string | null } {
     return { open: true, section: section === '' ? null : section };
 }
 
+/** Settings were closed again before the browser announced that they opened. */
+let openingCancelled = false;
+
+/** Called when closing settings whose opening is still to be announced. */
+export function cancelOpening(): void {
+    openingCancelled = true;
+}
+
 /**
  * Put back a fragment that was dropped before the browser announced it.
  *
@@ -31,11 +39,14 @@ export function parse(hash: string): { open: boolean; section: string | null } {
  * a section change, no fragment means the user closed settings.
  */
 export function keepOpening(event: HashChangeEvent): void {
+    const cancelled = openingCancelled;
+    openingCancelled = false;
+
     const asked = new URL(event.newURL).hash;
     const opening =
         parse(asked).open && !parse(new URL(event.oldURL).hash).open;
 
-    if (opening && window.location.hash === '') {
+    if (opening && !cancelled && window.location.hash === '') {
         window.history.replaceState(
             window.history.state,
             '',

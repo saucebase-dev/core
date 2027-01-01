@@ -168,6 +168,21 @@ describe('useSettingsModal', () => {
         expect(location.hash).toBe('');
     });
 
+    it('stays closed when opened and closed before the browser announces it', () => {
+        useSettingsModal().open('profile');
+        useSettingsModal().close();
+        announce('#settings/profile');
+
+        expect(useSettingsModal().isOpen).toBe(false);
+        expect(location.hash).toBe('');
+
+        // Only that opening: the next one is still put back when Inertia drops it.
+        announce('#settings/billing');
+
+        expect(useSettingsModal().isOpen).toBe(true);
+        expect(location.hash).toBe('#settings/billing');
+    });
+
     it('opens when Inertia drops the fragment before the browser announces it', () => {
         // Set while the first page is still finishing: Inertia writes its own URL, and
         // only then does `hashchange` fire.
