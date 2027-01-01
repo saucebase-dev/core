@@ -63,6 +63,11 @@ test.describe('Server rendering', () => {
             }).observe(document, { childList: true, subtree: true });
         });
 
+        // The home page asks the public catalog: an outage there would log an error too.
+        await page.route('**/v1.json', (route) =>
+            route.fulfill({ json: { items: [] } }),
+        );
+
         const response = await page.goto('/');
         expect(
             await response!.text(),
